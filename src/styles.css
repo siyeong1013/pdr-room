@@ -181,4 +181,4 @@ label.chk input { width: 18px; height: 18px; padding: 0; accent-color: var(--g) 
 .res { align-content: start }
 .row3 { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 10px } .edit-dlg select { padding-right: 28px }
 .day .fr.closed { color: #8b9094 } .day.on .fr.closed { color: #c9cdd0 }
-.res .x + .x { margin-left: -8px }
+.res .x + .x { margin-left: -10px }
