@@ -283,7 +283,7 @@ export default function App() {
                     <button type="button" aria-label="인원 줄이기" onClick={() => { setPartyStr(String(Math.max(1, (Number.isInteger(party) ? party : 1) - 1))); setMsg(null) }}>−</button>
                     <input id="party" ref={partyRef} type="number" inputMode="numeric" value={partyStr} aria-invalid={partyError !== ''} aria-describedby="party-err"
                       onChange={(e) => { setPartyStr(e.target.value); setMsg(null) }} />
-                    <button type="button" aria-label="인원 늘리기" onClick={() => { setPartyStr(String((Number.isInteger(party) ? party : 0) + 1)); setMsg(null) }}>+</button>
+                    <button type="button" aria-label="인원 늘리기" onClick={() => { setPartyStr(String(Math.min(CAPACITY, (Number.isInteger(party) ? party : 0) + 1))); setMsg(null) }}>+</button>
                   </div>
                 </div>
               </div>
