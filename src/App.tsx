@@ -216,7 +216,7 @@ export default function App() {
             {loadErr && <p className="warn">예약 현황을 불러오지 못했습니다. 다시 시도 중입니다…</p>}
 
             <div className="chips">{morning.map(chip)}</div>
-            <div className="break">{fmtTime(BREAK_START)} – {fmtTime(BREAK_END)} · 직원식당 운영 시간이라 예약할 수 없습니다</div>
+            <div className="break">{fmtTime(BREAK_START)} – {fmtTime(BREAK_END)} · 직원식당 운영 시간 (예약 불가)</div>
             <div className="chips">{afternoon.map(chip)}</div>
 
             <h3 className="list-title">이 날의 예약 <span>{todayRes.length}건</span></h3>
