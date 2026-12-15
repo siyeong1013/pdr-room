@@ -117,6 +117,27 @@ select { appearance: none; cursor: pointer; background: #fff url("data:image/svg
   .submit { padding: 13px; font-size: 16px; border-radius: 12px }
 }
 
+/* 화면이 충분히 높으면 여유 있게 */
+@media (min-width: 861px) and (min-height: 880px) {
+  .wrap { max-width: 1240px }
+  .hero { padding: 20px 0 } .hero h1 { font-size: 36px } .today-left { padding: 10px 20px; font-size: 16px } .today-left b { font-size: 22px }
+  .weekbar { padding: 18px 0 8px } .arrow { width: 40px; height: 40px; font-size: 24px }
+  .day { padding: 12px 0; gap: 3px } .day .dt { font-size: 20px } .day .wd { font-size: 13px } .day .fr { font-size: 12px }
+  .cols { padding: 8px 0 24px; gap: 32px; grid-template-columns: 1fr 440px }
+  .sec-head { padding: 6px 0 12px } .sec-head h2 { font-size: 24px }
+  .chips { gap: 10px }
+  .chip { padding: 14px 14px 17px; gap: 3px } .chip .t { font-size: 20px } .chip .t small { font-size: 13px } .chip .st { font-size: 13px } .chip .bar { height: 5px }
+  .break { margin: 12px 0; padding: 18px 16px; font-size: 15px }
+  .list-title { margin: 22px 0 10px; font-size: 18px }
+  .res { gap: 8px; max-height: calc(100vh - 560px) } .res li { padding: 12px 16px }
+  .panel { padding: 24px 26px 22px; top: 12px } .panel h2 { font-size: 24px; margin-bottom: 12px } .sum { margin-bottom: 14px; padding: 10px 14px; font-size: 15px }
+  form { gap: 14px } label, .field > label { gap: 7px; font-size: 14px }
+  input, textarea, select { padding: 13px 15px; border-radius: 12px; font-size: 16px }
+  .stepper { border-radius: 12px; grid-template-columns: 40px 1fr 40px } .stepper input { padding: 13px 0 }
+  select { background-position: right 15px center } label small { font-size: 12px }
+  .submit { padding: 17px; font-size: 18px; border-radius: 14px }
+}
+
 @media (min-width: 861px) and (max-height: 720px) {
   .hero { padding: 6px 0 } .hero h1 { font-size: 26px } .stats > div { padding: 3px 12px }
   .weekbar { padding: 8px 0 2px } .day { padding: 4px 0 } .sec-head h2 { font-size: 18px }
