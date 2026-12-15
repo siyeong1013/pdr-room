@@ -32,9 +32,14 @@ export default function App() {
   const today = nowKst(tick).day
   const days = useMemo(() => Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(today, i)), [today])
 
-  const [day, setDay] = useState(today)
   const lastDay = days[days.length - 1]
-  const [weekStart, setWeekStart] = useState(() => mondayOf(today)) // 월요일부터 일요일까지 한 주만 보여 준다
+  // 새로고침해도 보던 날짜를 유지한다 (주소 끝의 #YYYY-MM-DD)
+  const [day, setDay] = useState(() => {
+    const h = window.location.hash.slice(1)
+    return /^\d{4}-\d{2}-\d{2}$/.test(h) && h >= today && h <= lastDay ? h : today
+  })
+  useEffect(() => { window.history.replaceState(null, '', `#${day}`) }, [day])
+  const [weekStart, setWeekStart] = useState(() => mondayOf(day)) // 월요일부터 일요일까지 한 주만 보여 준다
   const weekDays = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart])
   const canPrev = weekStart > mondayOf(today)
   const canNext = addDays(weekStart, 7) <= lastDay
