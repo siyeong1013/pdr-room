@@ -64,8 +64,7 @@ const localApi: Api = {
   async book(i) {
     const all = readLocal()
     for (let m = i.start; m < i.end; m += 30) {
-      const used = all.filter((r) => r.day === i.day && r.start <= m && m < r.end).reduce((s, r) => s + r.party, 0)
-      if (used + i.party > 10) throw new BookingError('FULL')
+      if (all.some((r) => r.day === i.day && r.start <= m && m < r.end)) throw new BookingError('FULL')
     }
     const id = crypto.randomUUID()
     all.push({ id, day: i.day, start: i.start, end: i.end, name: i.name, org: i.org, party: i.party, phone: i.phone })

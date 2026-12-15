@@ -165,9 +165,9 @@ export default function App() {
       >
         <span className="t">{fmtTime(s)}<small> – {fmtTime(s + STEP)}</small></span>
         <span className="st">
-          {past ? '지난 시간' : left <= 0 ? '마감' : on ? '선택됨' : left === CAPACITY ? '예약 가능' : `예약 가능 · ${left}명 남음`}
+          {past ? '지난 시간' : left <= 0 ? '예약됨' : on ? '선택됨' : '예약 가능'}
         </span>
-        {!past && <span className="bar" role="img" aria-label={`${used}명 예약됨, ${CAPACITY}명 중`}><i style={{ width: `${(used / CAPACITY) * 100}%` }} /></span>}
+        {!past && <span className="bar" role="img" aria-label={used ? '예약됨' : '비어 있음'}><i style={{ width: `${(used / CAPACITY) * 100}%` }} /></span>}
       </button>
     )
   }
@@ -225,7 +225,7 @@ export default function App() {
                 {todayRes.map((r) => (
                   <li key={r.id} className={myIds[r.id] ? 'mine' : ''}>
                     <span className="rt">{fmtTime(r.start)} – {fmtTime(r.end)}</span>
-                    <span className="rw">{r.org} {r.name} · {r.party}명</span>
+                    <span className="rw">[{r.org}] {r.name}·{r.party}명</span>
                     {myIds[r.id] && <b className="badge">내 예약</b>}
                     {myIds[r.id] && !isPast(r.day, r.start, tick) && <button className="x" onClick={() => cancel(r)}>취소</button>}
                   </li>

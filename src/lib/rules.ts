@@ -77,15 +77,12 @@ export function isPast(day: string, slotStart: number, now = new Date()): boolea
   return day < n.day || (day === n.day && slotStart <= n.min)
 }
 
-/** 칸 하나의 남은 자리 */
+/** 칸 하나의 남은 자리. 예약이 하나라도 있으면 인원과 상관없이 0 (룸 전체를 한 팀이 쓴다) */
 export function seatsLeft(list: Reservation[], slotStart: number): number {
-  const used = list
-    .filter((r) => r.start <= slotStart && slotStart < r.end)
-    .reduce((s, r) => s + r.party, 0)
-  return CAPACITY - used
+  return list.some((r) => r.start <= slotStart && slotStart < r.end) ? 0 : CAPACITY
 }
 
-/** 선택한 칸들(이어진 칸) 중 가장 적게 남은 자리 */
+/** 선택한 칸들 중 가장 적게 남은 자리 */
 export function minSeats(list: Reservation[], starts: number[]): number {
   return starts.length ? Math.min(...starts.map((s) => seatsLeft(list, s))) : CAPACITY
 }
