@@ -76,7 +76,7 @@ select { appearance: none; cursor: pointer; background: #fff url("data:image/svg
 .stepper button { border: 0; background: #f1f3f2; font-size: 20px; font-weight: 700; cursor: pointer } .stepper button:hover { background: var(--g-soft) }
 .stepper input { border: 0; border-radius: 0; text-align: center; padding: 14px 0; outline: 0; -moz-appearance: textfield }
 .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0 }
-.field-err { margin: -6px 0 0; color: var(--red); font-size: 14px; font-weight: 700 } .field-err[hidden] { display: none }
+.field-err { margin: 0; color: var(--red); font-size: 14px; font-weight: 700 } .field-err[hidden] { display: none }
 .submit { border: 0; border-radius: 14px; padding: 19px; font-size: 18px; font-weight: 800; background: var(--g); color: #fff; cursor: pointer; width: 100% }
 .submit:hover:not(:disabled) { background: #009657 } .submit:disabled { background: #939b97; cursor: not-allowed }
 .msg { margin: 0; font-weight: 700 } .msg.ok { color: var(--g-dark) } .msg.bad { color: var(--red) }
@@ -116,7 +116,7 @@ select { appearance: none; cursor: pointer; background: #fff url("data:image/svg
   .stepper { border-radius: 10px; grid-template-columns: 34px 1fr 34px } .stepper input { padding: 9px 0 }
   select { background-position: right 12px center }
   label small { font-size: 11px }
-  .field-err { margin: -4px 0 0; font-size: 13px }
+  .field-err { font-size: 13px }
   .submit { padding: 13px; font-size: 16px; border-radius: 12px }
 }
 
@@ -187,3 +187,4 @@ label.chk input { width: 18px; height: 18px; padding: 0; accent-color: var(--g) 
 .day .fr.closed { color: #8b9094 } .day.on .fr.closed { color: #c9cdd0 }
 .res .x + .x { margin-left: -10px }
 label small.phone-err { color: var(--red); font-weight: 700 }
+.row2 > label { align-content: start }

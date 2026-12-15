@@ -278,9 +278,9 @@ export default function App() {
                       onChange={(e) => { setPartyStr(e.target.value); setCapHit(false); setMsg(null) }} />
                     <button type="button" aria-label="인원 늘리기" onClick={() => { const cur = Number.isInteger(party) ? party : 0; setCapHit(cur >= CAPACITY); setPartyStr(String(Math.min(CAPACITY, cur + 1))); setMsg(null) }}>+</button>
                   </div>
+                  <p id="party-err" className="field-err" role="alert" hidden={partyError === ''}>{partyError}</p>
                 </div>
               </div>
-              <p id="party-err" className="field-err" role="alert" hidden={partyError === ''}>{partyError}</p>
               <label>연락처
                 <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(fmtPhone(e.target.value))} autoComplete="tel" required aria-invalid={phone !== '' && !phoneOk} />
                 {phone !== '' && !phoneOk
