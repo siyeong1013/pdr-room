@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BookingError, api, type Editable, forgetMyId, loadMine, loadMyIds, saveMyId, saveProfile } from './lib/api'
+import { BookingError, api, type Editable, forgetMyId, loadMyIds, saveMyId } from './lib/api'
 import {
   BREAK_END, BREAK_START, CAPACITY, DAYS_AHEAD, ORG_TYPES, SLOT_STARTS, STEP, WEEKDAYS,
   addDays, fmtPhone, fmtTime, isAdjacent, isPast, minSeats, nowKst, seatsLeft, weekdayOf,
@@ -45,12 +45,12 @@ export default function App() {
   const [loadErr, setLoadErr] = useState(false)
   const [sel, setSel] = useState<number[]>([])
   const [myIds, setMyIds] = useState(loadMyIds)
+  useEffect(() => { try { localStorage.removeItem('pdr-room.mine') } catch { /* 저장소를 못 쓰는 환경 */ } }, []) // 예전 버전이 저장해 둔 이름·소속은 지운다
 
-  const profile = useMemo(loadMine, [])
-  const [name, setName] = useState(profile.name)
+  const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
-  const [orgType, setOrgType] = useState<OrgType>((profile.orgType as OrgType) || 'direct')
-  const [org, setOrg] = useState(profile.org)
+  const [orgType, setOrgType] = useState<OrgType>('direct')
+  const [org, setOrg] = useState('')
   const [purpose, setPurpose] = useState('')
   const [hidden, setHidden] = useState(false)
   const [partyStr, setPartyStr] = useState('1')
@@ -136,7 +136,6 @@ export default function App() {
     try {
       const id = await api.book({ day, start, end, name: name.trim(), phone: digits(phone), orgType, org: org.trim(), purpose: purpose.trim(), hidden, party })
       saveMyId(id, digits(phone)); setMyIds(loadMyIds())
-      saveProfile({ name: name.trim(), phone: '', org: org.trim(), orgType })
       setDone({ day, start, end, party, name: name.trim(), org: org.trim() })
       setSel([]); setPurpose(''); setHidden(false); setPartyTried(false)
     } catch (err) {
@@ -267,9 +266,9 @@ export default function App() {
                 <em>{end - start}분</em>
               </div>
             )}
-            <form onSubmit={submit}>
+            <form onSubmit={submit} autoComplete="off">
               <div className="row2">
-                <label>이름<input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="name" required /></label>
+                <label>이름<input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="off" required /></label>
                 <div className="field">
                   <label htmlFor="party">인원 (최대 {maxParty}명)</label>
                   <div className={`stepper${partyError ? ' bad' : ''}`}>
@@ -282,7 +281,7 @@ export default function App() {
                 </div>
               </div>
               <label>연락처
-                <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(fmtPhone(e.target.value))} autoComplete="tel" required aria-invalid={phone !== '' && !phoneOk} />
+                <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(fmtPhone(e.target.value))} autoComplete="off" required aria-invalid={phone !== '' && !phoneOk} />
                 {phone !== '' && !phoneOk
                   ? <small className="phone-err" role="alert">올바른 연락처 형식으로 입력해 주세요.</small>
                   : <small>취소할 때 같은 번호가 필요합니다. 다른 사람에게는 보이지 않습니다.</small>}
