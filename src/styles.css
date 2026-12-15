@@ -10,8 +10,12 @@ button, input, textarea { font: inherit; color: inherit }
 .stats { display: flex; gap: 28px; margin: 0 }
 .stats dt { font-size: 40px; font-weight: 800; line-height: 1; color: #08140d }
 .stats dd { margin: 6px 0 0; font-size: 14px; color: #0b2a1a }
-.days { display: flex; gap: 10px; overflow-x: auto; padding: 24px 0 14px; scroll-snap-type: x proximity }
-.day { flex: 0 0 100px; border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 12px 0; display: grid; gap: 4px; justify-items: center; cursor: pointer; scroll-snap-align: start }
+.weekbar { display: flex; align-items: center; gap: 8px; padding: 24px 0 14px }
+.days { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px }
+.arrow { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: #fff; font-size: 24px; line-height: 1; cursor: pointer; padding: 0 0 3px }
+.arrow:hover:not(:disabled) { background: var(--g-soft) } .arrow:disabled { opacity: .3; cursor: default }
+.day { min-width: 0; border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 12px 0; display: grid; gap: 4px; justify-items: center; cursor: pointer }
+.day:disabled { opacity: .35; cursor: default } .day .fr { min-height: 1.2em }
 .day .wd { font-size: 13px } .day .dt { font-size: 21px; font-weight: 800 } .day .fr { font-size: 14px; color: var(--mut) }
 .day.sat .dt, .day.sat .wd { color: var(--blue) } .day.sun .dt, .day.sun .wd { color: var(--red) }
 .day.on { background: var(--ink); border-color: var(--ink); color: #fff } .day.on .dt, .day.on .wd, .day.on .fr { color: #fff }
@@ -45,6 +49,8 @@ input[aria-invalid=true] { outline: 2px solid var(--red) }
 .msg { margin: 0; font-weight: 700 } .msg.ok { color: var(--g-dark) } .msg.bad { color: var(--red) }
 .demo { margin: 14px 0 0; font-size: 12px; color: var(--mut) }
 @media (max-width: 860px) {
+  .weekbar { gap: 4px } .days { gap: 4px } .arrow { width: 32px; height: 32px; font-size: 20px }
+  .day { padding: 8px 0 } .day .dt { font-size: 15px } .day .wd { font-size: 10px } .day .fr { font-size: 9px; white-space: nowrap; letter-spacing: -.03em }
   .cols { grid-template-columns: 1fr; gap: 24px } .panel { position: static }
   .hero h1 { font-size: 34px } .stats dt { font-size: 28px } .stats { gap: 18px }
   .slot { flex-direction: column; align-items: flex-start; gap: 4px; min-height: 0 } .slot .time { font-size: 18px; min-width: 0 }

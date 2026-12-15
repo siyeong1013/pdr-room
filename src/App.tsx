@@ -6,6 +6,7 @@ import {
   type OrgType, type Reservation,
 } from './lib/rules'
 
+const mondayOf = (d: string) => addDays(d, -((weekdayOf(d) + 6) % 7))
 const mdLabel = (d: string) => `${Number(d.slice(5, 7))}.${Number(d.slice(8))}`
 const fullLabel = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}(${WEEKDAYS[weekdayOf(d)]})`
 const digits = (s: string) => s.replace(/\D/g, '')
@@ -32,6 +33,17 @@ export default function App() {
   const days = useMemo(() => Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(today, i)), [today])
 
   const [day, setDay] = useState(today)
+  const lastDay = days[days.length - 1]
+  const [weekStart, setWeekStart] = useState(() => mondayOf(today)) // 월요일부터 일요일까지 한 주만 보여 준다
+  const weekDays = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart])
+  const canPrev = weekStart > mondayOf(today)
+  const canNext = addDays(weekStart, 7) <= lastDay
+  const moveWeek = (dir: -1 | 1) => {
+    const next = addDays(weekStart, dir * 7)
+    setWeekStart(next)
+    // 옮긴 주에서 예약할 수 있는 첫 날(오늘이 있으면 오늘)로 맞춘다
+    setDay(Array.from({ length: 7 }, (_, i) => addDays(next, i)).find((d) => d >= today && d <= lastDay) ?? today)
+  }
   const [all, setAll] = useState<Reservation[]>([])
   const [loadErr, setLoadErr] = useState(false)
   const [sel, setSel] = useState<number[]>([])
@@ -143,19 +155,24 @@ export default function App() {
       </header>
 
       <main className="wrap">
-        <nav className="days" aria-label="날짜">
-          {days.map((d, i) => {
-            const wd = weekdayOf(d)
-            const free = SLOT_STARTS.filter((s) => !isPast(d, s, tick) && seatsLeft(all.filter((r) => r.day === d), s) > 0).length
-            return (
-              <button key={d} className={`day${d === day ? ' on' : ''}${wd === 0 ? ' sun' : wd === 6 ? ' sat' : ''}`} onClick={() => setDay(d)} aria-pressed={d === day}>
-                <span className="wd">{i === 0 ? '오늘' : WEEKDAYS[wd]}</span>
-                <span className="dt">{mdLabel(d)}</span>
-                <span className="fr">{free === 0 ? '마감' : '예약 가능'}</span>
-              </button>
-            )
-          })}
-        </nav>
+        <div className="weekbar">
+          <button className="arrow" onClick={() => moveWeek(-1)} disabled={!canPrev} aria-label="이전 주">‹</button>
+          <nav className="days" aria-label="날짜">
+            {weekDays.map((d) => {
+              const wd = weekdayOf(d)
+              const out = d < today || d > lastDay // 지났거나 아직 예약을 받지 않는 날
+              const free = SLOT_STARTS.filter((s) => !isPast(d, s, tick) && seatsLeft(all.filter((r) => r.day === d), s) > 0).length
+              return (
+                <button key={d} disabled={out} className={`day${d === day ? ' on' : ''}${wd === 0 ? ' sun' : wd === 6 ? ' sat' : ''}`} onClick={() => setDay(d)} aria-pressed={d === day}>
+                  <span className="wd">{d === today ? '오늘' : WEEKDAYS[wd]}</span>
+                  <span className="dt">{mdLabel(d)}</span>
+                  <span className="fr">{out ? '' : free === 0 ? '마감' : '예약 가능'}</span>
+                </button>
+              )
+            })}
+          </nav>
+          <button className="arrow" onClick={() => moveWeek(1)} disabled={!canNext} aria-label="다음 주">›</button>
+        </div>
 
         <div className="cols">
           <section>
