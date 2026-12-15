@@ -62,16 +62,18 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null) // 예약 폼 아래의 오류
   const [toast, setToast] = useState('')
+  const [askCancel, setAskCancel] = useState<Reservation | null>(null)
+  const [cancelling, setCancelling] = useState(false)
   const [done, setDone] = useState<{ day: string; start: number; end: number; party: number; name: string; org: string } | null>(null)
   const formRef = useRef<HTMLElement>(null)
   const okRef = useRef<HTMLButtonElement>(null)
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 3000); return () => clearTimeout(t) }, [toast])
   useEffect(() => { if (done) okRef.current?.focus() }, [done])
   useEffect(() => {
-    if (!done) return
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setDone(null) }
+    if (!done && !askCancel) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setDone(null); if (!cancelling) setAskCancel(null) } }
     window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc)
-  }, [done])
+  }, [done, askCancel, cancelling])
 
   const refresh = useCallback(async () => {
     try {
@@ -138,10 +140,11 @@ export default function App() {
   }
 
   const cancel = async (r: Reservation) => {
-    if (!confirm(`${fmtTime(r.start)} – ${fmtTime(r.end)} 예약을 취소하시겠습니까?`)) return
+    setCancelling(true)
     const ok = await api.cancel(r.id, myIds[r.id]).catch(() => false)
     if (ok) { forgetMyId(r.id); setMyIds(loadMyIds()); setToast('예약을 취소했습니다.') }
     else setToast('취소하지 못했습니다. 잠시 후 다시 시도해 주세요.')
+    setCancelling(false); setAskCancel(null)
     void refresh()
   }
 
@@ -221,7 +224,7 @@ export default function App() {
                     <span className="rt">{fmtTime(r.start)} – {fmtTime(r.end)}</span>
                     <span className="rw">[{r.org}] {r.name} · {r.party}명{r.hidden ? ' - 바쁨' : r.purpose ? ` - ${r.purpose}` : ''}</span>
                     {myIds[r.id] && <b className="badge">내 예약</b>}
-                    {myIds[r.id] && !isPast(r.day, r.start, tick) && <button className="x" onClick={() => cancel(r)}>취소</button>}
+                    {myIds[r.id] && !isPast(r.day, r.start, tick) && <button className="x" onClick={() => setAskCancel(r)}>취소</button>}
                   </li>
                 ))}
               </ul>
@@ -274,6 +277,23 @@ export default function App() {
       )}
 
       {toast && <div className="toast" role="status">{toast}</div>}
+
+      {askCancel && (
+        <div className="overlay" onClick={() => !cancelling && setAskCancel(null)}>
+          <div className="dialog cancel-dlg" role="alertdialog" aria-modal="true" aria-labelledby="cancel-title" aria-describedby="cancel-desc" onClick={(e) => e.stopPropagation()}>
+            <h2 id="cancel-title">예약을 취소하시겠습니까?</h2>
+            <dl>
+              <div><dt>날짜</dt><dd>{fullLabel(askCancel.day)}</dd></div>
+              <div><dt>시간</dt><dd>{fmtTime(askCancel.start)} – {fmtTime(askCancel.end)}</dd></div>
+            </dl>
+            <p id="cancel-desc" className="warn-note">취소하면 되돌릴 수 없으며, 같은 시간에 다른 분이 예약할 수 있게 됩니다.</p>
+            <div className="btns">
+              <button type="button" className="ghost" autoFocus disabled={cancelling} onClick={() => setAskCancel(null)}>돌아가기</button>
+              <button type="button" className="danger" disabled={cancelling} onClick={() => cancel(askCancel)}>{cancelling ? '취소 중…' : '예약 취소'}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {done && (
         <div className="overlay" onClick={() => setDone(null)}>

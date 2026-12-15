@@ -162,3 +162,11 @@ label.chk input { width: 18px; height: 18px; padding: 0; accent-color: var(--g) 
 .hint2 { color: var(--mut); font-size: 12px }
 
 @media (max-width: 860px) { .hero-in { align-items: center } .hero h1 { font-size: 26px }   }
+
+.cancel-dlg h2 { font-size: 21px }
+.warn-note { margin: 0 0 18px; font-size: 14px; color: var(--red); font-weight: 600; line-height: 1.5 }
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.btns button { border: 0; border-radius: 12px; padding: 15px; font-size: 16px; font-weight: 800; cursor: pointer }
+.btns .ghost { background: #eef0ef } .btns .ghost:hover:not(:disabled) { background: #e2e5e4 }
+.btns .danger { background: var(--red); color: #fff } .btns .danger:hover:not(:disabled) { background: #b92a2a }
+.btns button:disabled { opacity: .6; cursor: default }
