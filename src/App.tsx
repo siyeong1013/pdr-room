@@ -291,7 +291,7 @@ export default function App() {
               <div><dt>날짜</dt><dd>{fullLabel(askCancel.day)}</dd></div>
               <div><dt>시간</dt><dd>{fmtTime(askCancel.start)} – {fmtTime(askCancel.end)}</dd></div>
             </dl>
-            <p id="cancel-desc" className="warn-note">취소하면 되돌릴 수 없으며, 같은 시간에 다른 분이 예약할 수 있게 됩니다.</p>
+            <p id="cancel-desc" className="warn-note">취소된 내역은 복구할 수 없습니다.</p>
             <div className="btns">
               <button type="button" className="ghost" autoFocus disabled={cancelling} onClick={() => setAskCancel(null)}>돌아가기</button>
               <button type="button" className="danger" disabled={cancelling} onClick={() => cancel(askCancel)}>{cancelling ? '취소 중…' : '예약 취소'}</button>

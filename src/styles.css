@@ -170,3 +170,4 @@ label.chk input { width: 18px; height: 18px; padding: 0; accent-color: var(--g) 
 .btns .ghost { background: #eef0ef } .btns .ghost:hover:not(:disabled) { background: #e2e5e4 }
 .btns .danger { background: var(--red); color: #fff } .btns .danger:hover:not(:disabled) { background: #b92a2a }
 .btns button:disabled { opacity: .6; cursor: default }
+.cancel-dlg dl { background: none; border: 1px solid var(--line); border-radius: 14px } .cancel-dlg dl div { border-bottom-color: var(--line) }
