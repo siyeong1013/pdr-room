@@ -268,7 +268,12 @@ export default function App() {
 
           <aside className="panel" ref={formRef}>
             <h2>예약 신청</h2>
-            {selectedLabel && <p className="sum"><b>{fullLabel(day)}</b><span>{selectedLabel}</span></p>}
+            {selectedLabel && (
+              <div className="sum">
+                <div><small>{fullLabel(day)}</small><strong>{fmtTime(start)} – {fmtTime(end)}</strong></div>
+                <em>{end - start}분</em>
+              </div>
+            )}
             <form onSubmit={submit}>
               <div className="row2">
                 <label>이름<input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="name" required /></label>
