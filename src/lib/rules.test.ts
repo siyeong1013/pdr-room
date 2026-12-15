@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CAPACITY, SLOT_STARTS, addDays, fmtTime, isPast, minSeats, nowKst, seatsLeft, type Reservation } from './rules'
 
-const r = (start: number, end: number, party: number): Reservation => ({ id: 'x', day: '2026-12-15', start, end, name: 'a', org: 'b', party })
+const r = (start: number, end: number, party: number): Reservation => ({ id: 'x', day: '2026-12-15', start, end, name: 'a', org: 'b', party, purpose: '', hidden: false })
 
 describe('rules', () => {
   it('10:00~19:00 중 11:00~15:00을 뺀 30분 칸 10개', () => {

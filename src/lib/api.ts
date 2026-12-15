@@ -35,18 +35,18 @@ async function rpc<T>(fn: string, body: unknown): Promise<T> {
   return json as T
 }
 
-interface Row { id: string; day: string; start_min: number; end_min: number; name: string; org: string; party: number }
+interface Row { id: string; day: string; start_min: number; end_min: number; name: string; org: string; party: number; purpose: string | null; purpose_private: boolean }
 
 const supabaseApi: Api = {
   mode: 'supabase',
   async list(from, to) {
     const rows = await rpc<Row[]>('list_reservations', { p_from: from, p_to: to })
-    return rows.map((r) => ({ id: r.id, day: r.day, start: r.start_min, end: r.end_min, name: r.name, org: r.org, party: r.party }))
+    return rows.map((r) => ({ id: r.id, day: r.day, start: r.start_min, end: r.end_min, name: r.name, org: r.org, party: r.party, purpose: r.purpose ?? '', hidden: r.purpose_private }))
   },
   book: (i) =>
     rpc<string>('book_reservation', {
       p_day: i.day, p_start: i.start, p_end: i.end, p_name: i.name, p_phone: i.phone,
-      p_org_type: i.orgType, p_org: i.org, p_purpose: i.purpose, p_party: i.party,
+      p_org_type: i.orgType, p_org: i.org, p_purpose: i.purpose, p_party: i.party, p_private: i.hidden,
     }),
   cancel: (id, phone) => rpc<boolean>('cancel_reservation', { p_id: id, p_phone: phone }),
 }
@@ -59,7 +59,7 @@ const readLocal = (): Stored[] => { try { return JSON.parse(localStorage.getItem
 const localApi: Api = {
   mode: 'local',
   async list(from, to) {
-    return readLocal().filter((r) => r.day >= from && r.day <= to).map(({ phone: _p, ...r }) => r)
+    return readLocal().filter((r) => r.day >= from && r.day <= to).map(({ phone: _p, ...r }) => ({ ...r, purpose: r.hidden ? '' : (r.purpose ?? ''), hidden: !!r.hidden }))
   },
   async book(i) {
     const all = readLocal()
@@ -67,7 +67,7 @@ const localApi: Api = {
       if (all.some((r) => r.day === i.day && r.start <= m && m < r.end)) throw new BookingError('FULL')
     }
     const id = crypto.randomUUID()
-    all.push({ id, day: i.day, start: i.start, end: i.end, name: i.name, org: i.org, party: i.party, phone: i.phone })
+    all.push({ id, day: i.day, start: i.start, end: i.end, name: i.name, org: i.org, party: i.party, purpose: i.purpose, hidden: i.hidden, phone: i.phone })
     localStorage.setItem(LS, JSON.stringify(all))
     return id
   },

@@ -55,6 +55,7 @@ export default function App() {
   const [orgType, setOrgType] = useState<OrgType>((profile.orgType as OrgType) || 'direct')
   const [org, setOrg] = useState(profile.org)
   const [purpose, setPurpose] = useState('')
+  const [hidden, setHidden] = useState(false)
   const [partyStr, setPartyStr] = useState('1')
   const [partyTried, setPartyTried] = useState(false)
   const partyRef = useRef<HTMLInputElement>(null)
@@ -127,11 +128,11 @@ export default function App() {
     }
     setBusy(true); setMsg(null)
     try {
-      const id = await api.book({ day, start, end, name: name.trim(), phone: digits(phone), orgType, org: org.trim(), purpose: purpose.trim(), party })
+      const id = await api.book({ day, start, end, name: name.trim(), phone: digits(phone), orgType, org: org.trim(), purpose: purpose.trim(), hidden, party })
       saveMyId(id, digits(phone)); setMyIds(loadMyIds())
       saveProfile({ name: name.trim(), phone: '', org: org.trim(), orgType })
       setDone({ day, start, end, party, name: name.trim(), org: org.trim() })
-      setSel([]); setPurpose(''); setPartyTried(false)
+      setSel([]); setPurpose(''); setHidden(false); setPartyTried(false)
     } catch (err) {
       setMsg({ ok: false, text: ERR[err instanceof BookingError ? err.code : 'NETWORK'] })
     } finally { setBusy(false); void refresh() }
@@ -224,7 +225,7 @@ export default function App() {
                 {todayRes.map((r) => (
                   <li key={r.id} className={myIds[r.id] ? 'mine' : ''}>
                     <span className="rt">{fmtTime(r.start)} – {fmtTime(r.end)}</span>
-                    <span className="rw">[{r.org}] {r.name}·{r.party}명</span>
+                    <span className="rw">[{r.org}] {r.name} · {r.party}명{r.hidden ? ' - 바쁨' : r.purpose ? ` - ${r.purpose}` : ''}</span>
                     {myIds[r.id] && <b className="badge">내 예약</b>}
                     {myIds[r.id] && !isPast(r.day, r.start, tick) && <button className="x" onClick={() => cancel(r)}>취소</button>}
                   </li>
@@ -260,7 +261,7 @@ export default function App() {
                 </select>
               </label>
               <label>부서 · 브랜드 · 업체명<input value={org} onChange={(e) => setOrg(e.target.value)} maxLength={40} required /></label>
-              <label>사용 목적<textarea rows={3} maxLength={200} placeholder="예: 팀 회의, 협력사 미팅" value={purpose} onChange={(e) => setPurpose(e.target.value)} /></label>
+              <div className="field"><div className="lbl-row"><label htmlFor="purpose">사용 목적</label><label className="chk"><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />비공개</label></div><textarea id="purpose" rows={3} maxLength={200} placeholder="예: 팀 회의, 협력사 미팅" value={purpose} onChange={(e) => setPurpose(e.target.value)} />{hidden && <small className="hint2">다른 사람에게는 &lsquo;바쁨&rsquo;으로만 표시됩니다.</small>}</div>
               <button className="submit" disabled={!canSubmit}>{busy ? '예약 중…' : '예약 확정하기'}</button>
               {msg && <p className={`msg ${msg.ok ? 'ok' : 'bad'}`} role="status">{msg.text}</p>}
             </form>

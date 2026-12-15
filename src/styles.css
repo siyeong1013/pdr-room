@@ -102,3 +102,8 @@ select { appearance: none; cursor: pointer; background: #fff url("data:image/svg
   .dock button { flex: none; border: 0; background: var(--g); color: #fff; font-weight: 800; border-radius: 12px; padding: 13px 18px; cursor: pointer }
   .toast { bottom: 84px }
 }
+
+.lbl-row { display: flex; justify-content: space-between; align-items: center }
+label.chk { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; cursor: pointer }
+label.chk input { width: 18px; height: 18px; padding: 0; accent-color: var(--g) }
+.hint2 { color: var(--mut); font-size: 12px }

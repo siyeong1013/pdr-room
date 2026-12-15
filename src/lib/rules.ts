@@ -22,6 +22,8 @@ export interface Reservation {
   name: string
   org: string
   party: number
+  purpose: string // 비공개면 빈 문자열
+  hidden: boolean // 사용 목적 비공개
 }
 
 export interface BookingInput {
@@ -33,6 +35,7 @@ export interface BookingInput {
   orgType: OrgType
   org: string
   purpose: string
+  hidden: boolean
   party: number
 }
 
