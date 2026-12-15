@@ -321,13 +321,12 @@ export default function App() {
               <form onSubmit={saveEdit}>
                 <div className="row3">
                   <label>날짜
-                    <select value={edit.day} onChange={(e) => {
+                    <input type="date" value={edit.day} min={today} max={lastDay} onChange={(e) => {
                       const d = e.target.value
+                      if (!d || d < today || d > lastDay) return
                       const first = SLOT_STARTS.find((m) => !isPast(d, m, tick) && !busyAt(d, m))
                       setEdit(first === undefined ? { ...edit, day: d } : { ...edit, day: d, start: first, end: first + STEP }); setEditMsg('')
-                    }}>
-                      {days.map((d) => <option key={d} value={d}>{fullLabel(d)}</option>)}
-                    </select>
+                    }} />
                   </label>
                   <label>시작
                     <select value={edit.start} onChange={(e) => { const st = Number(e.target.value); setEdit({ ...edit, start: st, end: st + STEP }); setEditMsg('') }}>

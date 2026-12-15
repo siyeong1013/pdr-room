@@ -5,7 +5,7 @@ export const BREAK_START = 11 * 60 // 직원식당 운영 시간: 예약 불가
 export const BREAK_END = 15 * 60
 export const STEP = 30
 export const CAPACITY = 10
-export const DAYS_AHEAD = 14 // 오늘 포함
+export const DAYS_AHEAD = 365 // 오늘 포함. 서버(supabase/migrations)의 `kst::date + 365` 와 같은 값
 
 export const ORG_TYPES = [
   { value: 'direct', label: '직영' },

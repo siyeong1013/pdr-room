@@ -24,11 +24,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 1.5
 .arrow { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: #fff; font-size: 24px; line-height: 1; cursor: pointer; padding: 0 0 3px }
 .arrow:hover:not(:disabled) { background: var(--g-soft) } .arrow:disabled { opacity: .3; cursor: default }
 .day { min-width: 0; border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 11px 0; display: grid; gap: 3px; justify-items: center; cursor: pointer }
-.day:hover:not(:disabled):not(.on) { border-color: var(--g); background: var(--g-soft) }
+.day:hover:not(:disabled):not(.on) { border-color: var(--g-line); background: #f3fbf7 }
 .day:disabled { opacity: .35; cursor: default } .day .fr { min-height: 1.2em }
 .day .wd { font-size: 13px; color: var(--sub) } .day .dt { font-size: 20px; font-weight: 800 } .day .fr { font-size: 12px; color: var(--g-dark); font-weight: 600 }
 .day.sat .dt, .day.sat .wd { color: var(--blue) } .day.sun .dt, .day.sun .wd { color: var(--red) }
-.day.on { background: var(--g); border-color: var(--g) } .day.on .dt, .day.on .wd, .day.on .fr { color: #fff }
+.day.on { background: var(--g-soft); border-color: var(--g-line) } .day.on .wd { color: var(--ink); font-weight: 700 }
 
 /* 본문 */
 .cols { display: grid; grid-template-columns: 1fr 380px; gap: 32px; padding: 10px 0 80px; align-items: start }
@@ -184,7 +184,7 @@ label.chk input { width: 18px; height: 18px; padding: 0; accent-color: var(--g) 
 @media (max-width: 860px) { .res li { flex-wrap: wrap } }
 .res { align-content: start }
 .row3 { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 10px } .edit-dlg select { padding-right: 28px }
-.day .fr.closed { color: #8b9094 } .day.on .fr.closed { color: #d6f5e6 }
+.day .fr.closed { color: #8b9094 }
 .res .x + .x { margin-left: -10px }
 label small.phone-err { color: var(--red); font-weight: 700 }
 .row2 > label { align-content: start }
