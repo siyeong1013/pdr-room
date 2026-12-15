@@ -178,11 +178,7 @@ export default function App() {
       <header className="hero">
         <div className="wrap hero-in">
           <h1>PDR룸 예약</h1>
-          <dl className="stats">
-            <div><dt>{leftToday}개</dt><dd>오늘 남은 시간대</dd></div>
-            <div><dt>{CAPACITY}명</dt><dd>최대 수용 인원</dd></div>
-            <div><dt>{STEP}분</dt><dd>예약 단위</dd></div>
-          </dl>
+          <p className="today-left">오늘 남은 시간대 <b>{leftToday}개</b></p>
         </div>
       </header>
 
