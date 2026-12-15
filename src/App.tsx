@@ -284,7 +284,7 @@ export default function App() {
               <label>연락처
                 <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(fmtPhone(e.target.value))} autoComplete="tel" required aria-invalid={phone !== '' && !phoneOk} />
                 {phone !== '' && !phoneOk
-                  ? <small className="phone-err" role="alert">올바른 연락처 형식으로 입력해 주세요. 예: 010-1234-5678</small>
+                  ? <small className="phone-err" role="alert">올바른 연락처 형식으로 입력해 주세요.</small>
                   : <small>취소할 때 같은 번호가 필요합니다. 다른 사람에게는 보이지 않습니다.</small>}
               </label>
               <div className="row2 org-row">
