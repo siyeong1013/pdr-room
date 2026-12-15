@@ -92,3 +92,24 @@ export function minSeats(list: Reservation[], starts: number[]): number {
 
 /** 두 칸이 이어져 있나 (점심 시간대를 건너뛰면 이어진 것이 아니다) */
 export const isAdjacent = (a: number, b: number) => b === a + STEP
+
+/**
+ * 숫자만 입력해도(또는 +82 로 붙여넣어도) 전화번호 모양으로 맞춘다.
+ * 010 → 010-0000-0000 / 서울 02 → 02-000-0000, 02-0000-0000 / 그 밖의 지역·인터넷 번호 → 031-000-0000, 031-0000-0000
+ */
+export function fmtPhone(raw: string): string {
+  const t = raw.trim()
+  const all = (t.startsWith('+82') ? '0' + t.slice(3) : t).replace(/\D/g, '')
+  if (all.startsWith('1')) { // 1588-0000 같은 대표번호
+    const d = all.slice(0, 8)
+    return d.length <= 4 ? d : `${d.slice(0, 4)}-${d.slice(4)}`
+  }
+  const d = all.slice(0, all.startsWith('02') ? 10 : 11)
+  const head = d.startsWith('02') ? 2 : 3
+  if (d.length <= head) return d
+  const rest = d.slice(head)
+  if (rest.length <= 3) return `${d.slice(0, head)}-${rest}`
+  const mid = d.startsWith('010') || rest.length === 8 ? 4 : 3
+  if (rest.length <= 4) return `${d.slice(0, head)}-${rest}`
+  return `${d.slice(0, head)}-${rest.slice(0, mid)}-${rest.slice(mid)}`
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CAPACITY, SLOT_STARTS, addDays, fmtTime, isPast, minSeats, nowKst, seatsLeft, type Reservation } from './rules'
+import { CAPACITY, fmtPhone, SLOT_STARTS, addDays, fmtTime, isPast, minSeats, nowKst, seatsLeft, type Reservation } from './rules'
 
 const r = (start: number, end: number, party: number): Reservation => ({ id: 'x', day: '2026-12-15', start, end, name: 'a', org: 'b', party, purpose: '', hidden: false })
 
@@ -22,4 +22,19 @@ describe('rules', () => {
     expect(isPast('2026-12-16', 10 * 60, now)).toBe(false)
   })
   it('날짜 더하기', () => expect(addDays('2026-12-31', 1)).toBe('2027-01-01'))
+  it('전화번호를 지역번호에 맞게 맞춘다', () => {
+    const f = fmtPhone
+    expect(f('01012345678')).toBe('010-1234-5678')
+    expect(f('0101234')).toBe('010-1234')
+    expect(f('+821012345678')).toBe('010-1234-5678')
+    expect(f('020000000')).toBe('02-000-0000')
+    expect(f('0212345678')).toBe('02-1234-5678')
+    expect(f('02')).toBe('02')
+    expect(f('021')).toBe('02-1')
+    expect(f('0311234567')).toBe('031-123-4567')
+    expect(f('03112345678')).toBe('031-1234-5678')
+    expect(f('0701234567')).toBe('070-123-4567')
+    expect(f('15881234')).toBe('1588-1234')
+    expect(f('')).toBe('')
+  })
 })

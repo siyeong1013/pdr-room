@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookingError, api, type Editable, forgetMyId, loadMine, loadMyIds, saveMyId, saveProfile } from './lib/api'
 import {
   BREAK_END, BREAK_START, CAPACITY, DAYS_AHEAD, ORG_TYPES, SLOT_STARTS, STEP, WEEKDAYS,
-  addDays, fmtTime, isAdjacent, isPast, minSeats, nowKst, seatsLeft, weekdayOf,
+  addDays, fmtPhone, fmtTime, isAdjacent, isPast, minSeats, nowKst, seatsLeft, weekdayOf,
   type OrgType, type Reservation,
 } from './lib/rules'
 
@@ -10,14 +10,6 @@ const mondayOf = (d: string) => addDays(d, -((weekdayOf(d) + 6) % 7))
 const mdLabel = (d: string) => `${Number(d.slice(5, 7))}.${Number(d.slice(8))}`
 const fullLabel = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}(${WEEKDAYS[weekdayOf(d)]})`
 const digits = (s: string) => s.replace(/\D/g, '')
-// 숫자만 입력해도(또는 붙여넣기 +82 10…) 010-0000-0000 모양으로 맞춘다. 010은 3-4-4, 그 밖의 옛 번호는 10자리면 3-3-4
-const fmtPhone = (raw: string) => {
-  const d = digits(raw.trim().startsWith('+82') ? '0' + raw.trim().slice(3) : raw).slice(0, 11)
-  if (d.startsWith('010') || d.length === 11) {
-    return [d.slice(0, 3), d.slice(3, 7), d.slice(7)].filter(Boolean).join('-')
-  }
-  return d.length <= 3 ? d : d.length < 10 ? `${d.slice(0, 3)}-${d.slice(3)}` : `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`
-}
 
 const ERR: Record<string, string> = {
   FULL: '그 사이에 예약이 찼습니다. 다른 시간을 선택해 주세요.',
