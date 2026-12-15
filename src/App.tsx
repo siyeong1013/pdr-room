@@ -82,7 +82,6 @@ export default function App() {
   useEffect(() => { void refresh(); const t = setInterval(refresh, 20_000); return () => clearInterval(t) }, [refresh])
 
   const dayList = useMemo(() => all.filter((r) => r.day === day), [all, day])
-  const leftToday = SLOT_STARTS.filter((s) => !isPast(today, s, tick) && seatsLeft(all.filter((r) => r.day === today), s) > 0).length
 
   const slotState = (s: number) => {
     const past = isPast(day, s, tick)
@@ -178,7 +177,6 @@ export default function App() {
       <header className="hero">
         <div className="wrap hero-in">
           <h1>PDR룸 예약</h1>
-          <p className="today-left">오늘 남은 시간대 <b>{leftToday}개</b></p>
         </div>
       </header>
 

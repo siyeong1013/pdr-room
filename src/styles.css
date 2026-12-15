@@ -120,8 +120,7 @@ select { appearance: none; cursor: pointer; background: #fff url("data:image/svg
 /* 화면이 충분히 높으면 여유 있게 */
 @media (min-width: 861px) and (min-height: 880px) {
   .wrap { max-width: 1240px }
-  .hero { padding: 20px 0 } .hero h1 { font-size: 36px } .today-left { padding: 10px 20px; font-size: 16px } .today-left b { font-size: 22px }
-  .weekbar { padding: 18px 0 8px } .arrow { width: 40px; height: 40px; font-size: 24px }
+  .hero { padding: 20px 0 } .hero h1 { font-size: 36px }    .weekbar { padding: 18px 0 8px } .arrow { width: 40px; height: 40px; font-size: 24px }
   .day { padding: 12px 0; gap: 3px } .day .dt { font-size: 20px } .day .wd { font-size: 13px } .day .fr { font-size: 12px }
   .cols { padding: 8px 0 24px; gap: 32px; grid-template-columns: 1fr 440px }
   .sec-head { padding: 6px 0 12px } .sec-head h2 { font-size: 24px }
@@ -162,6 +161,4 @@ label.chk { display: flex; align-items: center; gap: 6px; font-weight: 600; font
 label.chk input { width: 18px; height: 18px; padding: 0; accent-color: var(--g) }
 .hint2 { color: var(--mut); font-size: 12px }
 
-.today-left { margin: 0; background: rgba(255, 255, 255, .22); border-radius: 999px; padding: 8px 18px; font-size: 15px; font-weight: 600; color: #0b2a1a }
-.today-left b { font-size: 20px; font-weight: 800; margin-left: 6px; color: #08140d }
-@media (max-width: 860px) { .hero-in { align-items: center } .hero h1 { font-size: 26px } .today-left { padding: 6px 12px; font-size: 13px } .today-left b { font-size: 16px } }
+@media (max-width: 860px) { .hero-in { align-items: center } .hero h1 { font-size: 26px }   }
