@@ -13,9 +13,13 @@
     npm run dev      # Supabase 설정이 없으면 데모 모드(예약이 이 브라우저 localStorage에만 저장)
     npm test && npm run build
 
-## 배포 (Vercel + Supabase)
+## 배포 (GitHub Pages + Supabase)
+
+주소: https://siyeong1013.github.io/pdr-room/ (`main`에 올리면 `.github/workflows/pages.yml`이 빌드·배포)
 
 1. Supabase 프로젝트를 만들고 `supabase/migrations/20261215120000_reservations.sql`을 SQL Editor로 실행
-2. GitHub에 올리고 Vercel에서 이 저장소를 가져오기 (Framework: Vite)
-3. Vercel 환경 변수 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` 설정 (`.env.example` 참고)
-4. 이후 `main`에 올리면 자동 배포
+2. GitHub 저장소 Settings → Pages → Source를 **GitHub Actions**로
+3. Settings → Secrets and variables → Actions → **Variables**에 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` 추가 (둘 다 공개용 값, `.env.example` 참고)
+4. Actions 탭에서 워크플로를 다시 실행하거나 `main`에 push
+
+Vercel로도 그대로 배포된다(`BASE_PATH`가 없으면 `/`).
