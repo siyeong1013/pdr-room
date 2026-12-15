@@ -209,7 +209,7 @@ export default function App() {
           <section className="left">
             <div className="sec-head">
               <h2>{fullLabel(day)}</h2>
-              <span className="hint">빈 시간을 누르고, 이어진 시간을 더 누르면 늘어나요</span>
+              <span className="hint">연달아 이어지는 시간을 여러 칸 선택할 수 있어요</span>
             </div>
             {loadErr && <p className="warn">예약 현황을 불러오지 못했어요. 다시 시도 중이에요…</p>}
 
