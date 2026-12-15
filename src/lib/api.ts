@@ -1,0 +1,95 @@
+import type { BookingInput, Reservation } from './rules'
+
+export interface Api {
+  mode: 'supabase' | 'local'
+  list(from: string, to: string): Promise<Reservation[]>
+  book(input: BookingInput): Promise<string>
+  cancel(id: string, phone: string): Promise<boolean>
+}
+
+export type BookError = 'FULL' | 'PAST' | 'INVALID' | 'NETWORK'
+export class BookingError extends Error {
+  constructor(public code: BookError) { super(code) }
+}
+
+const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined
+const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
+
+async function rpc<T>(fn: string, body: unknown): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: KEY!, Authorization: `Bearer ${KEY}` },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw new BookingError('NETWORK')
+  }
+  const json = await res.json().catch(() => null)
+  if (!res.ok) {
+    const msg = String(json?.message ?? '')
+    for (const c of ['FULL', 'PAST', 'INVALID'] as const) if (msg.includes(c)) throw new BookingError(c)
+    throw new BookingError('NETWORK')
+  }
+  return json as T
+}
+
+interface Row { id: string; day: string; start_min: number; end_min: number; name: string; org: string; party: number }
+
+const supabaseApi: Api = {
+  mode: 'supabase',
+  async list(from, to) {
+    const rows = await rpc<Row[]>('list_reservations', { p_from: from, p_to: to })
+    return rows.map((r) => ({ id: r.id, day: r.day, start: r.start_min, end: r.end_min, name: r.name, org: r.org, party: r.party }))
+  },
+  book: (i) =>
+    rpc<string>('book_reservation', {
+      p_day: i.day, p_start: i.start, p_end: i.end, p_name: i.name, p_phone: i.phone,
+      p_org_type: i.orgType, p_org: i.org, p_purpose: i.purpose, p_party: i.party,
+    }),
+  cancel: (id, phone) => rpc<boolean>('cancel_reservation', { p_id: id, p_phone: phone }),
+}
+
+// 데모 모드: Supabase 설정이 없을 때, 이 브라우저에만 저장
+const LS = 'pdr-room.reservations'
+type Stored = Reservation & { phone: string }
+const readLocal = (): Stored[] => { try { return JSON.parse(localStorage.getItem(LS) ?? '[]') } catch { return [] } }
+
+const localApi: Api = {
+  mode: 'local',
+  async list(from, to) {
+    return readLocal().filter((r) => r.day >= from && r.day <= to).map(({ phone: _p, ...r }) => r)
+  },
+  async book(i) {
+    const all = readLocal()
+    for (let m = i.start; m < i.end; m += 30) {
+      const used = all.filter((r) => r.day === i.day && r.start <= m && m < r.end).reduce((s, r) => s + r.party, 0)
+      if (used + i.party > 10) throw new BookingError('FULL')
+    }
+    const id = crypto.randomUUID()
+    all.push({ id, day: i.day, start: i.start, end: i.end, name: i.name, org: i.org, party: i.party, phone: i.phone })
+    localStorage.setItem(LS, JSON.stringify(all))
+    return id
+  },
+  async cancel(id, phone) {
+    const all = readLocal()
+    const next = all.filter((r) => !(r.id === id && r.phone === phone))
+    localStorage.setItem(LS, JSON.stringify(next))
+    return next.length !== all.length
+  },
+}
+
+export const api: Api = URL_ && KEY ? supabaseApi : localApi
+
+// 이 브라우저에서 만든 예약 (내 예약 표시·취소용)
+const MINE = 'pdr-room.mine'
+export type Mine = { id: string; phone: string; name: string; org: string; orgType: string }
+export const loadMine = (): Mine => {
+  try { return JSON.parse(localStorage.getItem(MINE) ?? 'null') ?? { id: '', phone: '', name: '', org: '', orgType: 'direct' } } catch { return { id: '', phone: '', name: '', org: '', orgType: 'direct' } }
+}
+const MY_IDS = 'pdr-room.myIds'
+export const loadMyIds = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(MY_IDS) ?? '{}') } catch { return {} } }
+export const saveMyId = (id: string, phone: string) => localStorage.setItem(MY_IDS, JSON.stringify({ ...loadMyIds(), [id]: phone }))
+export const forgetMyId = (id: string) => { const m = loadMyIds(); delete m[id]; localStorage.setItem(MY_IDS, JSON.stringify(m)) }
+export const saveProfile = (p: Omit<Mine, 'id'>) => localStorage.setItem(MINE, JSON.stringify({ id: '', ...p }))
