@@ -147,12 +147,11 @@ export default function App() {
           {days.map((d, i) => {
             const wd = weekdayOf(d)
             const free = SLOT_STARTS.filter((s) => !isPast(d, s, tick) && seatsLeft(all.filter((r) => r.day === d), s) > 0).length
-            const left = Math.min(CAPACITY, Math.max(0, ...SLOT_STARTS.filter((s) => !isPast(d, s, tick)).map((s) => seatsLeft(all.filter((r) => r.day === d), s))))
             return (
               <button key={d} className={`day${d === day ? ' on' : ''}${wd === 0 ? ' sun' : wd === 6 ? ' sat' : ''}`} onClick={() => setDay(d)} aria-pressed={d === day}>
                 <span className="wd">{i === 0 ? '오늘' : WEEKDAYS[wd]}</span>
                 <span className="dt">{mdLabel(d)}</span>
-                <span className="fr">{free === 0 ? '마감' : `빈 ${left}`}</span>
+                <span className="fr">{free === 0 ? '마감' : '예약 가능'}</span>
               </button>
             )
           })}
@@ -185,8 +184,8 @@ export default function App() {
                       <span className="time">{fmtTime(s)} – {fmtTime(s + STEP)}</span>
                       <span className="info">
                         {past && <span className="muted">지난 시간</span>}
-                        {!past && left === CAPACITY && !on && <span className="free">빈 {CAPACITY}</span>}
-                        {!past && left < CAPACITY && left > 0 && <span className="free">빈 {left}</span>}
+                        {!past && left === CAPACITY && !on && <span className="free">예약 가능</span>}
+                        {!past && left < CAPACITY && left > 0 && <span className="free">예약 가능 · {left}명 남음</span>}
                         {!past && left <= 0 && <span className="muted">마감</span>}
                         {on && <span className="picked">선택됨</span>}
                         {[...own, ...cont].map((r) => (
