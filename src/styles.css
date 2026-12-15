@@ -5,7 +5,8 @@
 * { box-sizing: border-box }
 body { margin: 0; font-family: Pretendard Variable, Pretendard, system-ui, sans-serif; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; line-height: 1.4 }
 button, input, textarea, select { font: inherit; color: inherit }
-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #111; outline-offset: 2px }
+button:focus-visible { outline: 2px solid #111; outline-offset: 2px }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 1.5px solid var(--g); outline-offset: 0; border-color: var(--g) }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px }
 
 /* 헤더 */
