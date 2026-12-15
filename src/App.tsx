@@ -62,6 +62,7 @@ export default function App() {
   const [purpose, setPurpose] = useState('')
   const [hidden, setHidden] = useState(false)
   const [partyStr, setPartyStr] = useState('1')
+  const [capHit, setCapHit] = useState(false) // 10명에서 +를 더 눌렀을 때
   const [partyTried, setPartyTried] = useState(false)
   const partyRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -120,7 +121,7 @@ export default function App() {
   const party = Number(partyStr)
   // 넘게 입력해도 고치지 않고 그대로 두고, 아래에 빨간 경고를 보여 준다
   const partyError =
-    party > CAPACITY ? `최대 수용 인원은 ${CAPACITY}명입니다.`
+    party > CAPACITY || capHit ? `최대 수용 인원은 ${CAPACITY}명입니다.`
     : party > maxParty ? `선택한 시간대는 ${maxParty}명까지 예약할 수 있습니다.`
     : partyTried && !(Number.isInteger(party) && party >= 1) ? '인원을 1명 이상 입력해 주세요.'
     : ''
@@ -280,10 +281,10 @@ export default function App() {
                 <div className="field">
                   <label htmlFor="party">인원 (최대 {maxParty}명)</label>
                   <div className={`stepper${partyError ? ' bad' : ''}`}>
-                    <button type="button" aria-label="인원 줄이기" onClick={() => { setPartyStr(String(Math.max(1, (Number.isInteger(party) ? party : 1) - 1))); setMsg(null) }}>−</button>
+                    <button type="button" aria-label="인원 줄이기" onClick={() => { setPartyStr(String(Math.max(1, (Number.isInteger(party) ? party : 1) - 1))); setCapHit(false); setMsg(null) }}>−</button>
                     <input id="party" ref={partyRef} type="number" inputMode="numeric" value={partyStr} aria-invalid={partyError !== ''} aria-describedby="party-err"
-                      onChange={(e) => { setPartyStr(e.target.value); setMsg(null) }} />
-                    <button type="button" aria-label="인원 늘리기" onClick={() => { setPartyStr(String(Math.min(CAPACITY, (Number.isInteger(party) ? party : 0) + 1))); setMsg(null) }}>+</button>
+                      onChange={(e) => { setPartyStr(e.target.value); setCapHit(false); setMsg(null) }} />
+                    <button type="button" aria-label="인원 늘리기" onClick={() => { const cur = Number.isInteger(party) ? party : 0; setCapHit(cur >= CAPACITY); setPartyStr(String(Math.min(CAPACITY, cur + 1))); setMsg(null) }}>+</button>
                   </div>
                 </div>
               </div>
