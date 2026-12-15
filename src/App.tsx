@@ -20,10 +20,10 @@ const fmtPhone = (raw: string) => {
 }
 
 const ERR: Record<string, string> = {
-  FULL: '그 사이에 자리가 찼어요. 다른 시간을 골라 주세요.',
-  PAST: '이미 지난 시간이에요.',
-  INVALID: '예약할 수 없는 시간이에요.',
-  NETWORK: '연결에 문제가 있어요. 잠시 뒤 다시 해 주세요.',
+  FULL: '그 사이에 예약이 찼습니다. 다른 시간을 선택해 주세요.',
+  PAST: '이미 지난 시간입니다.',
+  INVALID: '예약할 수 없는 시간입니다.',
+  NETWORK: '연결에 문제가 있습니다. 잠시 후 다시 시도해 주세요.',
 }
 
 export default function App() {
@@ -107,7 +107,7 @@ export default function App() {
   // 넘게 입력해도 고치지 않고 그대로 두고, 아래에 빨간 경고를 보여 준다
   const partyError =
     party > CAPACITY ? `최대 수용 인원은 ${CAPACITY}명입니다.`
-    : party > maxParty ? `선택한 시간대는 ${maxParty}명까지 예약할 수 있어요.`
+    : party > maxParty ? `선택한 시간대는 ${maxParty}명까지 예약할 수 있습니다.`
     : partyTried && !(Number.isInteger(party) && party >= 1) ? '인원을 1명 이상 입력해 주세요.'
     : ''
 
@@ -138,10 +138,10 @@ export default function App() {
   }
 
   const cancel = async (r: Reservation) => {
-    if (!confirm(`${fmtTime(r.start)} – ${fmtTime(r.end)} 예약을 취소할까요?`)) return
+    if (!confirm(`${fmtTime(r.start)} – ${fmtTime(r.end)} 예약을 취소하시겠습니까?`)) return
     const ok = await api.cancel(r.id, myIds[r.id]).catch(() => false)
-    if (ok) { forgetMyId(r.id); setMyIds(loadMyIds()); setToast('예약을 취소했어요.') }
-    else setToast('취소하지 못했어요. 잠시 뒤 다시 해 주세요.')
+    if (ok) { forgetMyId(r.id); setMyIds(loadMyIds()); setToast('예약을 취소했습니다.') }
+    else setToast('취소하지 못했습니다. 잠시 후 다시 시도해 주세요.')
     void refresh()
   }
 
@@ -209,17 +209,17 @@ export default function App() {
           <section className="left">
             <div className="sec-head">
               <h2>{fullLabel(day)}</h2>
-              <span className="hint">연달아 이어지는 시간을 여러 칸 선택할 수 있어요</span>
+              <span className="hint">연달아 이어지는 시간을 여러 칸 선택할 수 있습니다</span>
             </div>
-            {loadErr && <p className="warn">예약 현황을 불러오지 못했어요. 다시 시도 중이에요…</p>}
+            {loadErr && <p className="warn">예약 현황을 불러오지 못했습니다. 다시 시도 중입니다…</p>}
 
             <div className="chips">{morning.map(chip)}</div>
-            <div className="break">{fmtTime(BREAK_START)} – {fmtTime(BREAK_END)} · 직원식당 운영 시간이라 예약할 수 없어요</div>
+            <div className="break">{fmtTime(BREAK_START)} – {fmtTime(BREAK_END)} · 직원식당 운영 시간이라 예약할 수 없습니다</div>
             <div className="chips">{afternoon.map(chip)}</div>
 
             <h3 className="list-title">이 날의 예약 <span>{todayRes.length}건</span></h3>
             {todayRes.length === 0 ? (
-              <p className="empty">아직 예약이 없어요.</p>
+              <p className="empty">아직 예약이 없습니다.</p>
             ) : (
               <ul className="res">
                 {todayRes.map((r) => (
@@ -253,7 +253,7 @@ export default function App() {
               <p id="party-err" className="field-err" role="alert" hidden={partyError === ''}>{partyError}</p>
               <label>연락처
                 <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(fmtPhone(e.target.value))} autoComplete="tel" required aria-invalid={phone !== '' && !phoneOk} />
-                <small>취소할 때 같은 번호가 필요해요. 다른 사람에게는 보이지 않아요.</small>
+                <small>취소할 때 같은 번호가 필요합니다. 다른 사람에게는 보이지 않습니다.</small>
               </label>
               <label>소속 구분
                 <select value={orgType} onChange={(e) => setOrgType(e.target.value as OrgType)}>
@@ -265,7 +265,7 @@ export default function App() {
               <button className="submit" disabled={!canSubmit}>{busy ? '예약 중…' : '예약 확정하기'}</button>
               {msg && <p className={`msg ${msg.ok ? 'ok' : 'bad'}`} role="status">{msg.text}</p>}
             </form>
-            {api.mode === 'local' && <p className="demo">데모 모드: 예약이 이 브라우저에만 저장돼요.</p>}
+            {api.mode === 'local' && <p className="demo">데모 모드: 예약이 이 브라우저에만 저장됩니다.</p>}
           </aside>
         </div>
       </main>
@@ -283,14 +283,14 @@ export default function App() {
         <div className="overlay" onClick={() => setDone(null)}>
           <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="done-title" onClick={(e) => e.stopPropagation()}>
             <div className="check" aria-hidden="true">✓</div>
-            <h2 id="done-title">예약이 확정됐어요</h2>
+            <h2 id="done-title">예약이 확정되었습니다</h2>
             <dl>
               <div><dt>날짜</dt><dd>{fullLabel(done.day)}</dd></div>
               <div><dt>시간</dt><dd>{fmtTime(done.start)} – {fmtTime(done.end)} · {done.end - done.start}분</dd></div>
               <div><dt>인원</dt><dd>{done.party}명</dd></div>
               <div><dt>예약자</dt><dd>{done.org} {done.name}</dd></div>
             </dl>
-            <p className="note">취소는 이 화면의 &lsquo;이 날의 예약&rsquo;에서 할 수 있어요.</p>
+            <p className="note">취소는 이 화면의 &lsquo;이 날의 예약&rsquo;에서 할 수 있습니다.</p>
             <button ref={okRef} className="submit" onClick={() => setDone(null)}>확인</button>
           </div>
         </div>
