@@ -1,14 +1,14 @@
 import type { BookingInput, OrgType, Reservation } from './rules'
 
-/** 내 예약 수정 내용 (날짜·시간은 바꾸지 않는다) */
-export interface Editable { name: string; orgType: OrgType; org: string; purpose: string; hidden: boolean; party: number }
+/** 내 예약 수정 내용 */
+export interface Editable { day: string; start: number; end: number; name: string; orgType: OrgType; org: string; purpose: string; hidden: boolean; party: number }
 
 export interface Api {
   mode: 'supabase' | 'local'
   list(from: string, to: string): Promise<Reservation[]>
   book(input: BookingInput): Promise<string>
   cancel(id: string, phone: string): Promise<boolean>
-  getMine(id: string, phone: string): Promise<Editable | null>
+  getMine(id: string, phone: string): Promise<Omit<Editable, 'day' | 'start' | 'end'> | null>
   update(id: string, phone: string, e: Editable): Promise<boolean>
 }
 
@@ -63,6 +63,7 @@ const supabaseApi: Api = {
     rpc<boolean>('update_reservation', {
       p_id: id, p_phone: phone, p_name: e.name, p_org_type: e.orgType, p_org: e.org,
       p_purpose: e.purpose, p_party: e.party, p_private: e.hidden,
+      p_day: e.day, p_start: e.start, p_end: e.end,
     }),
 }
 
@@ -100,7 +101,10 @@ const localApi: Api = {
     const all = readLocal()
     const r = all.find((x) => x.id === id && x.phone === phone)
     if (!r) return false
-    Object.assign(r, { name: e.name, orgType: e.orgType, org: e.org, purpose: e.purpose, hidden: e.hidden, party: e.party })
+    for (let m = e.start; m < e.end; m += 30) {
+      if (all.some((x) => x.id !== id && x.day === e.day && x.start <= m && m < x.end)) throw new BookingError('FULL')
+    }
+    Object.assign(r, { day: e.day, start: e.start, end: e.end, name: e.name, orgType: e.orgType, org: e.org, purpose: e.purpose, hidden: e.hidden, party: e.party })
     localStorage.setItem(LS, JSON.stringify(all))
     return true
   },

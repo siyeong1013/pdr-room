@@ -72,6 +72,7 @@ export default function App() {
   // 내 예약 수정
   const [editing, setEditing] = useState<Reservation | null>(null)
   const [edit, setEdit] = useState<Editable | null>(null)
+  const busyAt = (d: string, m: number) => all.some((r) => r.id !== editing?.id && r.day === d && r.start <= m && m < r.end)
   const [editPartyStr, setEditPartyStr] = useState('1')
   const [editMsg, setEditMsg] = useState('')
   const [editBusy, setEditBusy] = useState(false)
@@ -163,7 +164,7 @@ export default function App() {
     setEditing(r); setEdit(null); setEditMsg('')
     const d = await api.getMine(r.id, myIds[r.id]).catch(() => null)
     if (!d) { setEditing(null); setToast('예약 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); return }
-    setEdit(d); setEditPartyStr(String(d.party))
+    setEdit({ ...d, day: r.day, start: r.start, end: r.end }); setEditPartyStr(String(d.party))
   }
   const closeEdit = () => { if (!editBusy) { setEditing(null); setEdit(null) } }
   const editParty = Number(editPartyStr)
@@ -174,7 +175,9 @@ export default function App() {
     if (editPartyErr) { setEditMsg(editPartyErr); return }
     setEditBusy(true); setEditMsg('')
     const body: Editable = { ...edit, name: edit.name.trim(), org: edit.org.trim(), purpose: edit.purpose.trim(), party: editParty }
-    const ok = await api.update(editing.id, myIds[editing.id], body).catch(() => false)
+    let ok = false
+    try { ok = await api.update(editing.id, myIds[editing.id], body) }
+    catch (err) { setEditMsg(ERR[err instanceof BookingError ? err.code : 'NETWORK']); setEditBusy(false); void refresh(); return }
     setEditBusy(false)
     if (ok) { setEditing(null); setEdit(null); setToast('예약 내용을 수정했습니다.'); void refresh() }
     else setEditMsg('수정하지 못했습니다. 잠시 후 다시 시도해 주세요.')
@@ -227,7 +230,7 @@ export default function App() {
                 <button key={d} disabled={out} className={`day${d === day ? ' on' : ''}${wd === 0 ? ' sun' : wd === 6 ? ' sat' : ''}`} onClick={() => setDay(d)} aria-pressed={d === day}>
                   <span className="wd">{d === today ? '오늘' : WEEKDAYS[wd]}</span>
                   <span className="dt">{mdLabel(d)}</span>
-                  <span className="fr">{out ? '' : free === 0 ? '마감' : '예약 가능'}</span>
+                  <span className={`fr${!out && free === 0 ? " closed" : ""}`}>{out ? '' : free === 0 ? '마감' : '예약 가능'}</span>
                 </button>
               )
             })}
@@ -317,6 +320,36 @@ export default function App() {
             <p className="edit-when">{fullLabel(editing.day)} · {fmtTime(editing.start)} – {fmtTime(editing.end)}</p>
             {!edit ? <p className="note">불러오는 중…</p> : (
               <form onSubmit={saveEdit}>
+                <div className="row3">
+                  <label>날짜
+                    <select value={edit.day} onChange={(e) => {
+                      const d = e.target.value
+                      const first = SLOT_STARTS.find((m) => !isPast(d, m, tick) && !busyAt(d, m))
+                      setEdit(first === undefined ? { ...edit, day: d } : { ...edit, day: d, start: first, end: first + STEP }); setEditMsg('')
+                    }}>
+                      {days.map((d) => <option key={d} value={d}>{fullLabel(d)}</option>)}
+                    </select>
+                  </label>
+                  <label>시작
+                    <select value={edit.start} onChange={(e) => { const st = Number(e.target.value); setEdit({ ...edit, start: st, end: st + STEP }); setEditMsg('') }}>
+                      {!SLOT_STARTS.includes(edit.start) && <option value={edit.start}>{fmtTime(edit.start)}</option>}
+                      {SLOT_STARTS.map((m) => {
+                        const off = isPast(edit.day, m, tick) || busyAt(edit.day, m)
+                        return <option key={m} value={m} disabled={off && m !== edit.start}>{fmtTime(m)}{isPast(edit.day, m, tick) ? ' (지남)' : busyAt(edit.day, m) ? ' (예약됨)' : ''}</option>
+                      })}
+                    </select>
+                  </label>
+                  <label>종료
+                    <select value={edit.end} onChange={(e) => { setEdit({ ...edit, end: Number(e.target.value) }); setEditMsg('') }}>
+                      {(() => {
+                        const ends: number[] = []
+                        for (let m = edit.start; SLOT_STARTS.includes(m) && !busyAt(edit.day, m); m += STEP) ends.push(m + STEP)
+                        if (!ends.includes(edit.end)) ends.unshift(edit.end)
+                        return ends.map((m) => <option key={m} value={m}>{fmtTime(m)}</option>)
+                      })()}
+                    </select>
+                  </label>
+                </div>
                 <div className="row2">
                   <label>이름<input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} maxLength={30} required /></label>
                   <div className="field">
@@ -337,7 +370,7 @@ export default function App() {
                   <div className="lbl-row"><label htmlFor="edit-purpose">사용 목적</label><label className="chk"><input type="checkbox" checked={edit.hidden} onChange={(e) => setEdit({ ...edit, hidden: e.target.checked })} />비공개</label></div>
                   <textarea id="edit-purpose" rows={2} maxLength={200} value={edit.purpose} onChange={(e) => setEdit({ ...edit, purpose: e.target.value })} />
                 </div>
-                <p className="note">날짜와 시간은 바꿀 수 없습니다. 바꾸려면 취소 후 다시 예약해 주세요.</p>
+                <p className="note">날짜·시간을 바꾸면 다른 예약과 겹치지 않는 경우에만 저장됩니다.</p>
                 {editMsg && !editPartyErr && <p className="msg bad" role="status">{editMsg}</p>}
                 <div className="btns">
                   <button type="button" className="ghost" disabled={editBusy} onClick={closeEdit}>닫기</button>
