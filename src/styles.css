@@ -10,7 +10,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 1.5
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px }
 
 /* 헤더 */
-.hero { background: var(--g); color: #08140d; padding: 26px 0 22px }
+.hero { background: var(--g); color: #fff; padding: 26px 0 22px }
 .hero-in { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap }
 .hero h1 { margin: 0; font-size: 42px; font-weight: 800; letter-spacing: -.02em }
 .stats { display: flex; gap: 12px; margin: 0 }
