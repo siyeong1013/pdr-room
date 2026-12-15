@@ -255,13 +255,15 @@ export default function App() {
                 <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(fmtPhone(e.target.value))} autoComplete="tel" required aria-invalid={phone !== '' && !phoneOk} />
                 <small>취소할 때 같은 번호가 필요합니다. 다른 사람에게는 보이지 않습니다.</small>
               </label>
-              <label>소속 구분
-                <select value={orgType} onChange={(e) => setOrgType(e.target.value as OrgType)}>
-                  {ORG_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                </select>
-              </label>
-              <label>부서 · 브랜드 · 업체명<input value={org} onChange={(e) => setOrg(e.target.value)} maxLength={40} required /></label>
-              <div className="field"><div className="lbl-row"><label htmlFor="purpose">사용 목적</label><label className="chk"><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />비공개</label></div><textarea id="purpose" rows={3} maxLength={200} placeholder="예: 팀 회의, 협력사 미팅" value={purpose} onChange={(e) => setPurpose(e.target.value)} />{hidden && <small className="hint2">다른 사람에게는 &lsquo;바쁨&rsquo;으로만 표시됩니다.</small>}</div>
+              <div className="row2 org-row">
+                <label>소속 구분
+                  <select value={orgType} onChange={(e) => setOrgType(e.target.value as OrgType)}>
+                    {ORG_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                  </select>
+                </label>
+                <label>부서 · 브랜드 · 업체명<input value={org} onChange={(e) => setOrg(e.target.value)} maxLength={40} required /></label>
+              </div>
+              <div className="field"><div className="lbl-row"><label htmlFor="purpose">사용 목적</label><label className="chk"><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />비공개</label></div><textarea id="purpose" rows={2} maxLength={200} placeholder="예: 팀 회의, 협력사 미팅" value={purpose} onChange={(e) => setPurpose(e.target.value)} />{hidden && <small className="hint2">다른 사람에게는 &lsquo;바쁨&rsquo;으로만 표시됩니다.</small>}</div>
               <button className="submit" disabled={!canSubmit}>{busy ? '예약 중…' : '예약 확정하기'}</button>
               {msg && <p className={`msg ${msg.ok ? 'ok' : 'bad'}`} role="status">{msg.text}</p>}
             </form>
