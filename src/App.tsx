@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookingError, api, forgetMyId, loadMine, loadMyIds, saveMyId, saveProfile } from './lib/api'
 import {
   BREAK_END, BREAK_START, CAPACITY, DAYS_AHEAD, ORG_TYPES, SLOT_STARTS, STEP, WEEKDAYS,
@@ -43,7 +43,9 @@ export default function App() {
   const [orgType, setOrgType] = useState<OrgType>((profile.orgType as OrgType) || 'direct')
   const [org, setOrg] = useState(profile.org)
   const [purpose, setPurpose] = useState('')
-  const [party, setParty] = useState(1)
+  const [partyStr, setPartyStr] = useState('1')
+  const [partyTried, setPartyTried] = useState(false)
+  const partyRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -78,23 +80,35 @@ export default function App() {
   useEffect(() => { setSel([]); setMsg(null) }, [day])
 
   const maxParty = Math.max(1, Math.min(CAPACITY, minSeats(dayList, sel)))
-  useEffect(() => { if (party > maxParty) setParty(maxParty) }, [maxParty, party])
+  const party = Number(partyStr)
+  // 넘게 입력해도 고치지 않고 그대로 두고, 아래에 빨간 경고를 보여 준다
+  const partyError =
+    party > CAPACITY ? `최대 수용 인원은 ${CAPACITY}명입니다.`
+    : party > maxParty ? `선택한 시간대는 ${maxParty}명까지 예약할 수 있어요.`
+    : partyTried && !(Number.isInteger(party) && party >= 1) ? '인원을 1명 이상 입력해 주세요.'
+    : ''
 
   const start = sel[0]
   const end = sel.length ? sel[sel.length - 1] + STEP : 0
   const phoneOk = /^0\d{8,10}$/.test(digits(phone))
-  const canSubmit = sel.length > 0 && name.trim() && phoneOk && org.trim() && party >= 1 && !busy
+  const canSubmit = sel.length > 0 && name.trim() && phoneOk && org.trim() && !busy
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!canSubmit) return
+    // 인원이 잘못됐으면 예약하지 않고, 인원 칸으로 돌아가 다시 입력하게 한다
+    if (!(Number.isInteger(party) && party >= 1 && party <= maxParty)) {
+      setPartyTried(true)
+      partyRef.current?.focus(); partyRef.current?.select()
+      return
+    }
     setBusy(true); setMsg(null)
     try {
       const id = await api.book({ day, start, end, name: name.trim(), phone: digits(phone), orgType, org: org.trim(), purpose: purpose.trim(), party })
       saveMyId(id, digits(phone)); setMyIds(loadMyIds())
       saveProfile({ name: name.trim(), phone: '', org: org.trim(), orgType })
       setMsg({ ok: true, text: `예약이 확정됐어요 · ${fullLabel(day)} ${fmtTime(start)} – ${fmtTime(end)} · ${end - start}분` })
-      setSel([]); setPurpose('')
+      setSel([]); setPurpose(''); setPartyTried(false)
     } catch (err) {
       setMsg({ ok: false, text: ERR[err instanceof BookingError ? err.code : 'NETWORK'] })
     } finally { setBusy(false); void refresh() }
@@ -119,7 +133,6 @@ export default function App() {
         <div className="wrap hero-in">
           <div>
             <h1>PDR룸 예약</h1>
-            <p>직원식당 별실 · 신청하면 바로 확정돼요</p>
           </div>
           <dl className="stats">
             <div><dt>{leftToday}개</dt><dd>오늘 남은 시간대</dd></div>
@@ -198,26 +211,25 @@ export default function App() {
 
           <aside className="panel">
             <h2>예약 신청</h2>
-            <p className="sub">{selectedLabel ? <><b>{fullLabel(day)}</b> {selectedLabel}</> : '왼쪽에서 시간을 골라 주세요'}</p>
+            {selectedLabel && <p className="sub"><b>{fullLabel(day)}</b> {selectedLabel}</p>}
             <form onSubmit={submit}>
               <div className="row2">
                 <label>이름<input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="name" required /></label>
                 <label>인원 (최대 {maxParty}명)
-                  <input type="number" inputMode="numeric" min={1} max={maxParty} value={party} onChange={(e) => setParty(Math.max(1, Math.min(maxParty, Number(e.target.value) || 1)))} />
+                  <input ref={partyRef} type="number" inputMode="numeric" value={partyStr} aria-invalid={partyError !== ''} aria-describedby="party-err"
+                    onChange={(e) => { setPartyStr(e.target.value); setMsg(null) }} />
                 </label>
               </div>
+              <p id="party-err" className="field-err" role="alert" hidden={partyError === ''}>{partyError}</p>
               <label>연락처
                 <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(fmtPhone(e.target.value))} autoComplete="tel" required aria-invalid={phone !== '' && !phoneOk} />
                 <small>취소할 때 같은 번호가 필요해요. 다른 사람에게는 보이지 않아요.</small>
               </label>
-              <fieldset>
-                <legend>소속 구분</legend>
-                <div className="seg">
-                  {ORG_TYPES.map((t) => (
-                    <button type="button" key={t.value} className={orgType === t.value ? 'on' : ''} aria-pressed={orgType === t.value} onClick={() => setOrgType(t.value)}>{t.label}</button>
-                  ))}
-                </div>
-              </fieldset>
+              <label>소속 구분
+                <select value={orgType} onChange={(e) => setOrgType(e.target.value as OrgType)}>
+                  {ORG_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </select>
+              </label>
               <label>부서 · 브랜드 · 업체명<input value={org} onChange={(e) => setOrg(e.target.value)} maxLength={40} required /></label>
               <label>사용 목적<textarea rows={3} maxLength={200} placeholder="예: 팀 회의, 협력사 미팅" value={purpose} onChange={(e) => setPurpose(e.target.value)} /></label>
               <button className="submit" disabled={!canSubmit}>{busy ? '예약 중…' : '예약 확정하기'}</button>
