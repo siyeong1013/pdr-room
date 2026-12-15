@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BookingError, api, forgetMyId, loadMine, loadMyIds, saveMyId, saveProfile } from './lib/api'
+import { BookingError, api, type Editable, forgetMyId, loadMine, loadMyIds, saveMyId, saveProfile } from './lib/api'
 import {
   BREAK_END, BREAK_START, CAPACITY, DAYS_AHEAD, ORG_TYPES, SLOT_STARTS, STEP, WEEKDAYS,
   addDays, fmtTime, isAdjacent, isPast, minSeats, nowKst, seatsLeft, weekdayOf,
@@ -69,16 +69,22 @@ export default function App() {
   const [toast, setToast] = useState('')
   const [askCancel, setAskCancel] = useState<Reservation | null>(null)
   const [cancelling, setCancelling] = useState(false)
+  // 내 예약 수정
+  const [editing, setEditing] = useState<Reservation | null>(null)
+  const [edit, setEdit] = useState<Editable | null>(null)
+  const [editPartyStr, setEditPartyStr] = useState('1')
+  const [editMsg, setEditMsg] = useState('')
+  const [editBusy, setEditBusy] = useState(false)
   const [done, setDone] = useState<{ day: string; start: number; end: number; party: number; name: string; org: string } | null>(null)
   const formRef = useRef<HTMLElement>(null)
   const okRef = useRef<HTMLButtonElement>(null)
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 3000); return () => clearTimeout(t) }, [toast])
   useEffect(() => { if (done) okRef.current?.focus() }, [done])
   useEffect(() => {
-    if (!done && !askCancel) return
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setDone(null); if (!cancelling) setAskCancel(null) } }
+    if (!done && !askCancel && !editing) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setDone(null); if (!cancelling) setAskCancel(null); closeEdit() } }
     window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc)
-  }, [done, askCancel, cancelling])
+  }, [done, askCancel, cancelling, editing, editBusy])
 
   const refresh = useCallback(async () => {
     try {
@@ -153,6 +159,27 @@ export default function App() {
     void refresh()
   }
 
+  const openEdit = async (r: Reservation) => {
+    setEditing(r); setEdit(null); setEditMsg('')
+    const d = await api.getMine(r.id, myIds[r.id]).catch(() => null)
+    if (!d) { setEditing(null); setToast('예약 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); return }
+    setEdit(d); setEditPartyStr(String(d.party))
+  }
+  const closeEdit = () => { if (!editBusy) { setEditing(null); setEdit(null) } }
+  const editParty = Number(editPartyStr)
+  const editPartyErr = editParty > CAPACITY ? `최대 수용 인원은 ${CAPACITY}명입니다.` : !(Number.isInteger(editParty) && editParty >= 1) ? '인원을 1명 이상 입력해 주세요.' : ''
+  const saveEdit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editing || !edit) return
+    if (editPartyErr) { setEditMsg(editPartyErr); return }
+    setEditBusy(true); setEditMsg('')
+    const body: Editable = { ...edit, name: edit.name.trim(), org: edit.org.trim(), purpose: edit.purpose.trim(), party: editParty }
+    const ok = await api.update(editing.id, myIds[editing.id], body).catch(() => false)
+    setEditBusy(false)
+    if (ok) { setEditing(null); setEdit(null); setToast('예약 내용을 수정했습니다.'); void refresh() }
+    else setEditMsg('수정하지 못했습니다. 잠시 후 다시 시도해 주세요.')
+  }
+
   const morning = SLOT_STARTS.filter((x) => x < BREAK_START)
   const afternoon = SLOT_STARTS.filter((x) => x >= BREAK_END)
   const selectedLabel = sel.length ? `${fmtTime(start)} – ${fmtTime(end)} · ${end - start}분` : null
@@ -219,9 +246,9 @@ export default function App() {
             <div className="break">{fmtTime(BREAK_START)} – {fmtTime(BREAK_END)} · 직원식당 운영 시간 (예약 불가)</div>
             <div className="chips">{afternoon.map(chip)}</div>
 
-            <h3 className="list-title">이 날의 예약 <span>{todayRes.length}건</span></h3>
+            <h3 className="list-title">예약 현황 <span>{todayRes.length}건</span></h3>
             {todayRes.length === 0 ? (
-              <p className="empty">아직 예약이 없습니다.</p>
+              <p className="empty">예약 내역이 없습니다.</p>
             ) : (
               <ul className="res">
                 {todayRes.map((r) => (
@@ -229,7 +256,7 @@ export default function App() {
                     <span className="rt">{fmtTime(r.start)} – {fmtTime(r.end)}</span>
                     <span className="rw">[{r.org}] {r.name} · {r.party}명{r.hidden ? ' - 바쁨' : r.purpose ? ` - ${r.purpose}` : ''}</span>
                     {myIds[r.id] && <b className="badge">내 예약</b>}
-                    {myIds[r.id] && !isPast(r.day, r.start, tick) && <button className="x" onClick={() => setAskCancel(r)}>취소</button>}
+                    {myIds[r.id] && !isPast(r.day, r.start, tick) && <><button className="x" onClick={() => openEdit(r)}>수정</button><button className="x" onClick={() => setAskCancel(r)}>취소</button></>}
                   </li>
                 ))}
               </ul>
@@ -283,6 +310,45 @@ export default function App() {
 
       {toast && <div className="toast" role="status">{toast}</div>}
 
+      {editing && (
+        <div className="overlay" onClick={closeEdit}>
+          <div className="dialog edit-dlg" role="dialog" aria-modal="true" aria-labelledby="edit-title" onClick={(e) => e.stopPropagation()}>
+            <h2 id="edit-title">예약 내용 수정</h2>
+            <p className="edit-when">{fullLabel(editing.day)} · {fmtTime(editing.start)} – {fmtTime(editing.end)}</p>
+            {!edit ? <p className="note">불러오는 중…</p> : (
+              <form onSubmit={saveEdit}>
+                <div className="row2">
+                  <label>이름<input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} maxLength={30} required /></label>
+                  <div className="field">
+                    <label htmlFor="edit-party">인원 (최대 {CAPACITY}명)</label>
+                    <input id="edit-party" type="number" inputMode="numeric" value={editPartyStr} aria-invalid={editPartyErr !== ''} onChange={(e) => { setEditPartyStr(e.target.value); setEditMsg('') }} />
+                  </div>
+                </div>
+                {editPartyErr && <p className="field-err" role="alert">{editPartyErr}</p>}
+                <div className="row2">
+                  <label>소속 구분
+                    <select value={edit.orgType} onChange={(e) => setEdit({ ...edit, orgType: e.target.value as OrgType })}>
+                      {ORG_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                    </select>
+                  </label>
+                  <label>부서 · 브랜드 · 업체명<input value={edit.org} onChange={(e) => setEdit({ ...edit, org: e.target.value })} maxLength={40} required /></label>
+                </div>
+                <div className="field">
+                  <div className="lbl-row"><label htmlFor="edit-purpose">사용 목적</label><label className="chk"><input type="checkbox" checked={edit.hidden} onChange={(e) => setEdit({ ...edit, hidden: e.target.checked })} />비공개</label></div>
+                  <textarea id="edit-purpose" rows={2} maxLength={200} value={edit.purpose} onChange={(e) => setEdit({ ...edit, purpose: e.target.value })} />
+                </div>
+                <p className="note">날짜와 시간은 바꿀 수 없습니다. 바꾸려면 취소 후 다시 예약해 주세요.</p>
+                {editMsg && !editPartyErr && <p className="msg bad" role="status">{editMsg}</p>}
+                <div className="btns">
+                  <button type="button" className="ghost" disabled={editBusy} onClick={closeEdit}>닫기</button>
+                  <button type="submit" className="save" disabled={editBusy || !edit.name.trim() || !edit.org.trim()}>{editBusy ? '저장 중…' : '저장'}</button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
       {askCancel && (
         <div className="overlay" onClick={() => !cancelling && setAskCancel(null)}>
           <div className="dialog cancel-dlg" role="alertdialog" aria-modal="true" aria-labelledby="cancel-title" aria-describedby="cancel-desc" onClick={(e) => e.stopPropagation()}>
@@ -311,7 +377,7 @@ export default function App() {
               <div><dt>인원</dt><dd>{done.party}명</dd></div>
               <div><dt>예약자</dt><dd>{done.org} {done.name}</dd></div>
             </dl>
-            <p className="note">취소는 이 화면의 &lsquo;이 날의 예약&rsquo;에서 할 수 있습니다.</p>
+            <p className="note">취소는 이 화면의 &lsquo;예약 현황&rsquo;에서 할 수 있습니다.</p>
             <button ref={okRef} className="submit" onClick={() => setDone(null)}>확인</button>
           </div>
         </div>

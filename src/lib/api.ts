@@ -1,10 +1,15 @@
-import type { BookingInput, Reservation } from './rules'
+import type { BookingInput, OrgType, Reservation } from './rules'
+
+/** 내 예약 수정 내용 (날짜·시간은 바꾸지 않는다) */
+export interface Editable { name: string; orgType: OrgType; org: string; purpose: string; hidden: boolean; party: number }
 
 export interface Api {
   mode: 'supabase' | 'local'
   list(from: string, to: string): Promise<Reservation[]>
   book(input: BookingInput): Promise<string>
   cancel(id: string, phone: string): Promise<boolean>
+  getMine(id: string, phone: string): Promise<Editable | null>
+  update(id: string, phone: string, e: Editable): Promise<boolean>
 }
 
 export type BookError = 'FULL' | 'PAST' | 'INVALID' | 'NETWORK'
@@ -49,11 +54,21 @@ const supabaseApi: Api = {
       p_org_type: i.orgType, p_org: i.org, p_purpose: i.purpose, p_party: i.party, p_private: i.hidden,
     }),
   cancel: (id, phone) => rpc<boolean>('cancel_reservation', { p_id: id, p_phone: phone }),
+  async getMine(id, phone) {
+    const rows = await rpc<{ name: string; org_type: OrgType; org: string; purpose: string; purpose_private: boolean; party: number }[]>('get_my_reservation', { p_id: id, p_phone: phone })
+    const r = rows[0]
+    return r ? { name: r.name, orgType: r.org_type, org: r.org, purpose: r.purpose, hidden: r.purpose_private, party: r.party } : null
+  },
+  update: (id, phone, e) =>
+    rpc<boolean>('update_reservation', {
+      p_id: id, p_phone: phone, p_name: e.name, p_org_type: e.orgType, p_org: e.org,
+      p_purpose: e.purpose, p_party: e.party, p_private: e.hidden,
+    }),
 }
 
 // 데모 모드: Supabase 설정이 없을 때, 이 브라우저에만 저장
 const LS = 'pdr-room.reservations'
-type Stored = Reservation & { phone: string }
+type Stored = Reservation & { phone: string; orgType?: OrgType }
 const readLocal = (): Stored[] => { try { return JSON.parse(localStorage.getItem(LS) ?? '[]') } catch { return [] } }
 
 const localApi: Api = {
@@ -67,7 +82,7 @@ const localApi: Api = {
       if (all.some((r) => r.day === i.day && r.start <= m && m < r.end)) throw new BookingError('FULL')
     }
     const id = crypto.randomUUID()
-    all.push({ id, day: i.day, start: i.start, end: i.end, name: i.name, org: i.org, party: i.party, purpose: i.purpose, hidden: i.hidden, phone: i.phone })
+    all.push({ id, day: i.day, start: i.start, end: i.end, name: i.name, org: i.org, party: i.party, purpose: i.purpose, hidden: i.hidden, phone: i.phone, orgType: i.orgType })
     localStorage.setItem(LS, JSON.stringify(all))
     return id
   },
@@ -76,6 +91,18 @@ const localApi: Api = {
     const next = all.filter((r) => !(r.id === id && r.phone === phone))
     localStorage.setItem(LS, JSON.stringify(next))
     return next.length !== all.length
+  },
+  async getMine(id, phone) {
+    const r = readLocal().find((x) => x.id === id && x.phone === phone)
+    return r ? { name: r.name, orgType: r.orgType ?? 'direct', org: r.org, purpose: r.purpose ?? '', hidden: !!r.hidden, party: r.party } : null
+  },
+  async update(id, phone, e) {
+    const all = readLocal()
+    const r = all.find((x) => x.id === id && x.phone === phone)
+    if (!r) return false
+    Object.assign(r, { name: e.name, orgType: e.orgType, org: e.org, purpose: e.purpose, hidden: e.hidden, party: e.party })
+    localStorage.setItem(LS, JSON.stringify(all))
+    return true
   },
 }
 
