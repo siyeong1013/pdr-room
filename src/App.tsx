@@ -173,7 +173,7 @@ export default function App() {
       >
         <span className="t">{fmtTime(s)}<small> – {fmtTime(s + STEP)}</small></span>
         <span className="st">
-          {past ? '지난 시간' : left <= 0 ? '예약됨' : on ? '선택됨' : '예약 가능'}
+          {past ? '예약 불가' : left <= 0 ? '예약됨' : on ? '선택됨' : '예약 가능'}
         </span>
         {!past && <span className="bar" role="img" aria-label={used ? '예약됨' : '비어 있음'}><i style={{ width: `${(used / CAPACITY) * 100}%` }} /></span>}
       </button>
