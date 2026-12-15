@@ -59,7 +59,18 @@ export default function App() {
   const [partyTried, setPartyTried] = useState(false)
   const partyRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null) // 예약 폼 아래의 오류
+  const [toast, setToast] = useState('')
+  const [done, setDone] = useState<{ day: string; start: number; end: number; party: number; name: string; org: string } | null>(null)
+  const formRef = useRef<HTMLElement>(null)
+  const okRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 3000); return () => clearTimeout(t) }, [toast])
+  useEffect(() => { if (done) okRef.current?.focus() }, [done])
+  useEffect(() => {
+    if (!done) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setDone(null) }
+    window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc)
+  }, [done])
 
   const refresh = useCallback(async () => {
     try {
@@ -119,7 +130,7 @@ export default function App() {
       const id = await api.book({ day, start, end, name: name.trim(), phone: digits(phone), orgType, org: org.trim(), purpose: purpose.trim(), party })
       saveMyId(id, digits(phone)); setMyIds(loadMyIds())
       saveProfile({ name: name.trim(), phone: '', org: org.trim(), orgType })
-      setMsg({ ok: true, text: `예약이 확정됐어요 · ${fullLabel(day)} ${fmtTime(start)} – ${fmtTime(end)} · ${end - start}분` })
+      setDone({ day, start, end, party, name: name.trim(), org: org.trim() })
       setSel([]); setPurpose(''); setPartyTried(false)
     } catch (err) {
       setMsg({ ok: false, text: ERR[err instanceof BookingError ? err.code : 'NETWORK'] })
@@ -129,23 +140,43 @@ export default function App() {
   const cancel = async (r: Reservation) => {
     if (!confirm(`${fmtTime(r.start)} – ${fmtTime(r.end)} 예약을 취소할까요?`)) return
     const ok = await api.cancel(r.id, myIds[r.id]).catch(() => false)
-    if (ok) { forgetMyId(r.id); setMyIds(loadMyIds()); setMsg({ ok: true, text: '예약을 취소했어요.' }) }
-    else setMsg({ ok: false, text: '취소하지 못했어요. 잠시 뒤 다시 해 주세요.' })
+    if (ok) { forgetMyId(r.id); setMyIds(loadMyIds()); setToast('예약을 취소했어요.') }
+    else setToast('취소하지 못했어요. 잠시 뒤 다시 해 주세요.')
     void refresh()
   }
 
-  // 이어진 예약을 한 줄로 보여 주기 위해, 칸마다 그 칸에서 시작하는 예약만 나열한다
-  const startingAt = (s: number) => dayList.filter((r) => r.start === s)
-  const coveredBy = (s: number) => dayList.filter((r) => r.start < s && s < r.end)
+  const morning = SLOT_STARTS.filter((x) => x < BREAK_START)
+  const afternoon = SLOT_STARTS.filter((x) => x >= BREAK_END)
   const selectedLabel = sel.length ? `${fmtTime(start)} – ${fmtTime(end)} · ${end - start}분` : null
+  const todayRes = [...dayList].sort((a, b) => a.start - b.start)
+  const goForm = () => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+  const chip = (s: number) => {
+    const { past, left, disabled } = slotState(s)
+    const on = sel.includes(s)
+    const used = CAPACITY - left
+    const joinL = on && sel.includes(s - STEP)
+    const joinR = on && sel.includes(s + STEP)
+    return (
+      <button
+        key={s} type="button" disabled={disabled} aria-pressed={on}
+        className={`chip${on ? ' on' : ''}${joinL ? ' jl' : ''}${joinR ? ' jr' : ''}${past ? ' past' : ''}${left <= 0 ? ' full' : ''}`}
+        onClick={() => pick(s)}
+      >
+        <span className="t">{fmtTime(s)}<small> – {fmtTime(s + STEP)}</small></span>
+        <span className="st">
+          {past ? '지난 시간' : left <= 0 ? '마감' : on ? '선택됨' : left === CAPACITY ? '예약 가능' : `예약 가능 · ${left}명 남음`}
+        </span>
+        {!past && <span className="bar" role="img" aria-label={`${used}명 예약됨, ${CAPACITY}명 중`}><i style={{ width: `${(used / CAPACITY) * 100}%` }} /></span>}
+      </button>
+    )
+  }
 
   return (
     <>
       <header className="hero">
         <div className="wrap hero-in">
-          <div>
-            <h1>PDR룸 예약</h1>
-          </div>
+          <h1>PDR룸 예약</h1>
           <dl className="stats">
             <div><dt>{leftToday}개</dt><dd>오늘 남은 시간대</dd></div>
             <div><dt>{CAPACITY}명</dt><dd>최대 수용 인원</dd></div>
@@ -175,66 +206,49 @@ export default function App() {
         </div>
 
         <div className="cols">
-          <section>
+          <section className="left">
             <div className="sec-head">
               <h2>{fullLabel(day)}</h2>
               <span className="hint">빈 시간을 누르고, 이어진 시간을 더 누르면 늘어나요</span>
             </div>
             {loadErr && <p className="warn">예약 현황을 불러오지 못했어요. 다시 시도 중이에요…</p>}
-            <ul className="slots">
-              {SLOT_STARTS.map((s) => {
-                const { past, left, disabled } = slotState(s)
-                const own = startingAt(s)
-                const cont = coveredBy(s)
-                const on = sel.includes(s)
-                return (
-                  <li key={s}>
-                    {s === 15 * 60 && (
-                      <div className="break">{fmtTime(BREAK_START)} – {fmtTime(BREAK_END)} · 직원식당 운영 시간이라 예약할 수 없어요</div>
-                    )}
-                    <div
-                      className={`slot${past ? ' past' : ''}${on ? ' on' : ''}${left <= 0 ? ' full' : ''}${own.some((r) => myIds[r.id]) ? ' mine' : ''}`}
-                      role="button" tabIndex={disabled ? -1 : 0} aria-disabled={disabled} aria-pressed={on}
-                      onClick={() => pick(s)}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(s) } }}
-                    >
-                      <span className="time">{fmtTime(s)} – {fmtTime(s + STEP)}</span>
-                      <span className="info">
-                        {past && <span className="muted">지난 시간</span>}
-                        {!past && left === CAPACITY && !on && <span className="free">예약 가능</span>}
-                        {!past && left < CAPACITY && left > 0 && <span className="free">예약 가능 · {left}명 남음</span>}
-                        {!past && left <= 0 && <span className="muted">마감</span>}
-                        {on && <span className="picked">선택됨</span>}
-                        {[...own, ...cont].map((r) => (
-                          <span key={r.id} className="who" onClick={(e) => e.stopPropagation()}>
-                            {r.org} {r.name} · {r.party}명
-                            {r.start < s ? <em className="cont">이어서</em> : null}
-                            {myIds[r.id] && r.start === s && (
-                              <>
-                                <b className="badge">내 예약</b>
-                                {!past && <button className="x" onClick={() => cancel(r)}>취소</button>}
-                              </>
-                            )}
-                          </span>
-                        ))}
-                      </span>
-                    </div>
+
+            <div className="chips">{morning.map(chip)}</div>
+            <div className="break">{fmtTime(BREAK_START)} – {fmtTime(BREAK_END)} · 직원식당 운영 시간이라 예약할 수 없어요</div>
+            <div className="chips">{afternoon.map(chip)}</div>
+
+            <h3 className="list-title">이 날의 예약 <span>{todayRes.length}건</span></h3>
+            {todayRes.length === 0 ? (
+              <p className="empty">아직 예약이 없어요.</p>
+            ) : (
+              <ul className="res">
+                {todayRes.map((r) => (
+                  <li key={r.id} className={myIds[r.id] ? 'mine' : ''}>
+                    <span className="rt">{fmtTime(r.start)} – {fmtTime(r.end)}</span>
+                    <span className="rw">{r.org} {r.name} · {r.party}명</span>
+                    {myIds[r.id] && <b className="badge">내 예약</b>}
+                    {myIds[r.id] && !isPast(r.day, r.start, tick) && <button className="x" onClick={() => cancel(r)}>취소</button>}
                   </li>
-                )
-              })}
-            </ul>
+                ))}
+              </ul>
+            )}
           </section>
 
-          <aside className="panel">
+          <aside className="panel" ref={formRef}>
             <h2>예약 신청</h2>
-            {selectedLabel && <p className="sub"><b>{fullLabel(day)}</b> {selectedLabel}</p>}
+            {selectedLabel && <p className="sum"><b>{fullLabel(day)}</b><span>{selectedLabel}</span></p>}
             <form onSubmit={submit}>
               <div className="row2">
                 <label>이름<input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="name" required /></label>
-                <label>인원 (최대 {maxParty}명)
-                  <input ref={partyRef} type="number" inputMode="numeric" value={partyStr} aria-invalid={partyError !== ''} aria-describedby="party-err"
-                    onChange={(e) => { setPartyStr(e.target.value); setMsg(null) }} />
-                </label>
+                <div className="field">
+                  <label htmlFor="party">인원 (최대 {maxParty}명)</label>
+                  <div className={`stepper${partyError ? ' bad' : ''}`}>
+                    <button type="button" aria-label="인원 줄이기" onClick={() => { setPartyStr(String(Math.max(1, (Number.isInteger(party) ? party : 1) - 1))); setMsg(null) }}>−</button>
+                    <input id="party" ref={partyRef} type="number" inputMode="numeric" value={partyStr} aria-invalid={partyError !== ''} aria-describedby="party-err"
+                      onChange={(e) => { setPartyStr(e.target.value); setMsg(null) }} />
+                    <button type="button" aria-label="인원 늘리기" onClick={() => { setPartyStr(String((Number.isInteger(party) ? party : 0) + 1)); setMsg(null) }}>+</button>
+                  </div>
+                </div>
               </div>
               <p id="party-err" className="field-err" role="alert" hidden={partyError === ''}>{partyError}</p>
               <label>연락처
@@ -255,6 +269,32 @@ export default function App() {
           </aside>
         </div>
       </main>
+
+      {selectedLabel && (
+        <div className="dock">
+          <div><b>{fullLabel(day)}</b> {selectedLabel}</div>
+          <button type="button" onClick={goForm}>정보 입력하기</button>
+        </div>
+      )}
+
+      {toast && <div className="toast" role="status">{toast}</div>}
+
+      {done && (
+        <div className="overlay" onClick={() => setDone(null)}>
+          <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="done-title" onClick={(e) => e.stopPropagation()}>
+            <div className="check" aria-hidden="true">✓</div>
+            <h2 id="done-title">예약이 확정됐어요</h2>
+            <dl>
+              <div><dt>날짜</dt><dd>{fullLabel(done.day)}</dd></div>
+              <div><dt>시간</dt><dd>{fmtTime(done.start)} – {fmtTime(done.end)} · {done.end - done.start}분</dd></div>
+              <div><dt>인원</dt><dd>{done.party}명</dd></div>
+              <div><dt>예약자</dt><dd>{done.org} {done.name}</dd></div>
+            </dl>
+            <p className="note">취소는 이 화면의 &lsquo;이 날의 예약&rsquo;에서 할 수 있어요.</p>
+            <button ref={okRef} className="submit" onClick={() => setDone(null)}>확인</button>
+          </div>
+        </div>
+      )}
     </>
   )
 }
